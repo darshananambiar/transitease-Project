@@ -1,0 +1,743 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Passenger Bookings - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.passenger-card {
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+}
+
+.passenger-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+.passenger-card.boarded {
+    border-left-color: #10b981;
+}
+
+.passenger-card.pending {
+    border-left-color: #0d9488;
+}
+
+.passenger-card.cancelled {
+    border-left-color: #ef4444;
+}
+
+.delay-form {
+    transition: all 0.3s ease;
+}
+
+.delay-form:hover {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+.status-badge {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.passenger-photo {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+}
+
+.booking-info {
+    transition: all 0.3s ease;
+}
+
+.booking-info:hover {
+    background: #f0fdfa;
+}
+
+.notification-preview {
+    background: #fef3c7;
+    border: 1px solid #0f766e;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 8px;
+}
+
+.send-button {
+    background: linear-gradient(135deg, #10b981, #059669);
+    transition: all 0.3s ease;
+}
+
+.send-button:hover {
+    background: linear-gradient(135deg, #059669, #047857);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+}
+
+.filter-button {
+    transition: all 0.3s ease;
+}
+
+.filter-button:hover {
+    transform: translateY(-1px);
+}
+
+.filter-button.active {
+    background: #0f766ef6;
+    color: white;
+}
+
+.search-box {
+    transition: all 0.3s ease;
+}
+
+.search-box:focus {
+    border-color: #0f766ef6;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-users mr-3 text-teal-600"></i>Passenger Bookings
+        </h1>
+        <p class="text-gray-600 mt-2">Manage passengers and send delay notifications</p>
+    </div>
+
+    <!-- Bus and Route Info -->
+    {% if assigned_bus %}
+    <div class="bg-gradient-to-r from-teal-500 to-teal-600 rounded-xl shadow-lg p-6 mb-8 text-white">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <h3 class="text-lg font-semibold mb-2">
+                    <i class="fas fa-bus mr-2"></i>Current Bus
+                </h3>
+                <p class="text-2xl font-bold">{{ assigned_bus.bus_number }}</p>
+                <p class="text-teal-100">{{ assigned_bus.license_plate }}</p>
+            </div>
+            <div>
+                <h3 class="text-lg font-semibold mb-2">
+                    <i class="fas fa-route mr-2"></i>Current Route
+                </h3>
+                <div class="mb-2">
+                    <select id="route-select" onchange="selectRoute(this.value)" class="bg-teal-600 text-white border border-teal-400 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-300">
+                        <option value="">Select a route</option>
+                        {% for route in available_routes %}
+                        <option value="{{ route.id }}" {% if selected_route and selected_route.id == route.id %}selected{% endif %}>
+                            {{ route.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <p class="text-teal-100" id="route-details">
+                    {% if selected_route %}
+                        {{ selected_route.start_point }} to {{ selected_route.end_point }} ({{ selected_route.distance }}km)
+                    {% else %}
+                        No route selected
+                    {% endif %}
+                </p>
+            </div>
+            <div>
+                <h3 class="text-lg font-semibold mb-2">
+                    <i class="fas fa-users mr-2"></i>Passengers
+                </h3>
+                <p class="text-2xl font-bold" id="total-passengers">{{ bookings|length }}</p>
+                <p class="text-teal-100">Total booked</p>
+                {% if bookings %}
+                    <p class="text-xs text-teal-200 mt-1">Debug: {{ bookings|length }} bookings found</p>
+                {% else %}
+                    <p class="text-xs text-yellow-200 mt-1">No bookings found</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Filters and Search -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+        <div class="flex flex-col lg:flex-row gap-4 items-center justify-between">
+            <div class="flex gap-2">
+                <button onclick="filterPassengers('all')" class="filter-button active px-4 py-2 rounded-lg border border-gray-300" data-filter="all">
+                    <i class="fas fa-users mr-2"></i>All
+                </button>
+                <button onclick="filterPassengers('boarded')" class="filter-button px-4 py-2 rounded-lg border border-gray-300" data-filter="boarded">
+                    <i class="fas fa-check-circle mr-2"></i>Boarded
+                </button>
+                <button onclick="filterPassengers('pending')" class="filter-button px-4 py-2 rounded-lg border border-gray-300" data-filter="pending">
+                    <i class="fas fa-clock mr-2"></i>Pending
+                </button>
+                <button onclick="filterPassengers('cancelled')" class="filter-button px-4 py-2 rounded-lg border border-gray-300" data-filter="cancelled">
+                    <i class="fas fa-times-circle mr-2"></i>Cancelled
+                </button>
+            </div>
+            <div class="flex gap-2 items-center">
+                <input type="text" id="search-passenger" placeholder="Search passengers..." 
+                       class="search-box px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <button onclick="searchPassengers()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delay Notification Form -->
+    <div class="bg-yellow-50 border-l-4 border-yellow-400 rounded-xl shadow-lg p-6 mb-6 delay-form">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-yellow-800">
+                <i class="fas fa-exclamation-triangle mr-2"></i>Send Delay Notification
+            </h3>
+            <button onclick="toggleDelayForm()" class="text-yellow-600 hover:text-yellow-800">
+                <i class="fas fa-chevron-down" id="delay-form-toggle"></i>
+            </button>
+        </div>
+        
+        <div id="delay-form-content" class="hidden">
+            <form onsubmit="sendDelayNotification(event)">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Delay Type</label>
+                        <select id="delay-type" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                            <option value="">Select delay type</option>
+                            <option value="traffic">Heavy Traffic</option>
+                            <option value="breakdown">Vehicle Breakdown</option>
+                            <option value="weather">Bad Weather</option>
+                            <option value="accident">Accident</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Estimated Delay</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="delay-minutes" min="5" max="180" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500" placeholder="Minutes">
+                            <span class="text-gray-600">minutes</span>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Additional Information</label>
+                        <textarea id="delay-message" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500" placeholder="Provide details about the delay..."></textarea>
+                    </div>
+                </div>
+                <div class="flex justify-end mt-4 space-x-3">
+                    <button type="button" onclick="clearDelayForm()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                        Clear
+                    </button>
+                    <button type="submit" class="send-button text-white font-semibold py-2 px-6 rounded-lg">
+                        <i class="fas fa-paper-plane mr-2"></i>Send Notification
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Passengers List -->
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold text-gray-900">
+                <i class="fas fa-users mr-2 text-teal-500"></i>Passenger List
+            </h2>
+            <div class="flex items-center gap-2">
+                <span class="text-sm text-gray-600">Total:</span>
+                <span class="font-semibold text-teal-600" id="filtered-count">0</span>
+            </div>
+        </div>
+        
+        <div id="passengers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Django Template Fallback -->
+            {% for booking in bookings %}
+            <div class="passenger-card bg-white border rounded-lg p-4 {{ booking.status }}">
+                <div class="flex items-start space-x-3">
+                    <div class="passenger-photo">
+                        {{ booking.passenger.username|slice:":2"|upper }}
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-semibold text-gray-900">{{ booking.passenger.username }}</h4>
+                            <span class="status-badge 
+                                {% if booking.status == 'booked' %}bg-green-100 text-green-800
+                                {% elif booking.status == 'paid' %}bg-teal-100 text-teal-800
+                                {% elif booking.status == 'cancelled' %}bg-red-100 text-red-800
+                                {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                                {{ booking.status|upper }}
+                            </span>
+                        </div>
+                        
+                        <!-- Route Information -->
+                        <div class="bg-teal-50 rounded-lg p-3 mb-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <i class="fas fa-map-marker-alt text-teal-500 mr-2"></i>
+                                    <div>
+                                        <p class="text-xs text-teal-600 font-medium">FROM</p>
+                                        <p class="text-sm font-semibold text-teal-800">{{ booking.from_stop.name }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center text-teal-400">
+                                    <i class="fas fa-arrow-right mx-2"></i>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fas fa-map-marker-alt text-red-500 mr-2"></i>
+                                    <div class="text-right">
+                                        <p class="text-xs text-red-600 font-medium">TO</p>
+                                        <p class="text-sm font-semibold text-red-800">{{ booking.to_stop.name }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-1 text-sm">
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-ticket-alt mr-2 text-teal-500"></i>
+                                <span>Ticket: {{ booking.booking_id|slice:":8" }}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-chair mr-2 text-purple-500"></i>
+                                <span>Seat: {{ booking.seat_number|default:"N/A" }} 
+                                    {% if not booking.seat_number %}
+                                    <small class="text-red-500">(No seat assigned)</small>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-clock mr-2 text-green-500"></i>
+                                <span>{{ booking.booked_at|date:"H:i" }}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-phone mr-2 text-indigo-500"></i>
+                                <span>{{ booking.passenger.phone|default:"N/A" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <!-- JavaScript will load passengers here -->
+            {% endfor %}
+        </div>
+        
+        <!-- Empty State -->
+        <div id="empty-state" class="text-center py-12 text-gray-500" {% if bookings %}style="display: none !important;"{% endif %}>
+            <i class="fas fa-users text-4xl mb-3 opacity-50"></i>
+            <p>No passengers found</p>
+            <p class="text-sm mt-1">Passengers will appear here once bookings are made</p>
+            <p class="text-xs mt-2 text-gray-400">Debug: {{ bookings|length }} bookings in context</p>
+            <p class="text-xs mt-1 text-gray-400">Bookings list: {% for booking in bookings %}{{ booking.booking_id|slice:":8" }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</p>
+        </div>
+    </div>
+
+    <!-- Notification Preview Modal -->
+    <div id="notification-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+                <div class="flex items-center justify-between p-6 border-b">
+                    <h3 class="text-xl font-semibold text-gray-900">
+                        <i class="fas fa-bell mr-2 text-yellow-500"></i>Delay Notification Preview
+                    </h3>
+                    <button onclick="closeNotificationModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="p-6">
+                    <div class="notification-preview">
+                        <h4 class="font-semibold text-yellow-800 mb-2">Sample Notification:</h4>
+                        <div class="bg-white rounded-lg p-4 border border-yellow-200">
+                            <p class="text-gray-700 mb-2" id="notification-preview-text">
+                                <!-- Preview will be generated here -->
+                            </p>
+                            <div class="text-sm text-gray-500">
+                                <i class="fas fa-users mr-1"></i>
+                                Will be sent to <span id="notification-passenger-count">0</span> passengers
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-6">
+                        <button onclick="closeNotificationModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                            Cancel
+                        </button>
+                        <button onclick="confirmSendNotification()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-6 py-2 rounded-lg font-medium">
+                            <i class="fas fa-paper-plane mr-2"></i>Send to All Passengers
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden data for JavaScript -->
+<div id="bus-data" data-bus-data="{{ assigned_bus|safe|escapejs }}" class="hidden"></div>
+<div id="passengers-data" data-passengers='[
+    {% for booking in bookings %}
+    {
+        "id": "{{ booking.booking_id|escapejs }}",
+        "name": "{{ booking.passenger.username|escapejs }}",
+        "phone": "{{ booking.passenger.phone|default:"N/A"|escapejs }}",
+        "email": "{{ booking.passenger.email|escapejs }}",
+        "seat": "{{ booking.seat_number|default:"N/A"|escapejs }}",
+        "status": "{{ booking.status|escapejs }}",
+        "boardingTime": "{{ booking.booked_at|date:"H:i"|escapejs }}",
+        "destination": "{{ booking.to_stop.name|escapejs }}",
+        "ticketId": "{{ booking.booking_id|slice:":8"|escapejs }}",
+        "age": {{ booking.passenger.age|default:25 }}
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]' class="hidden"></div>
+<div id="booking-count" data-count="{{ bookings|length }}" class="hidden"></div>
+
+<script>
+let passengers = [];
+let currentFilter = 'all';
+let assignedBus = null;
+let currentRoute = null;
+
+// Get data from hidden elements
+document.addEventListener('DOMContentLoaded', function() {
+    const busDataElement = document.getElementById('bus-data');
+    if (busDataElement) {
+        const busData = busDataElement.getAttribute('data-bus-data');
+        if (busData && busData !== 'None') {
+            assignedBus = JSON.parse(busData);
+        }
+    }
+    
+    const passengersDataElement = document.getElementById('passengers-data');
+    if (passengersDataElement) {
+        const passengersData = passengersDataElement.getAttribute('data-passengers');
+        if (passengersData) {
+            passengers = JSON.parse(passengersData);
+        }
+    }
+    
+    initializePassengers();
+});
+
+// Route selection function
+function selectRoute(routeId) {
+    if (routeId) {
+        // Redirect to the same page with route parameter
+        const currentUrl = new URL(window.location);
+        if (routeId === '') {
+            currentUrl.searchParams.delete('route');
+        } else {
+            currentUrl.searchParams.set('route', routeId);
+        }
+        window.location.href = currentUrl.toString();
+    }
+}
+
+// Initialize passengers from data
+function initializePassengers() {
+    loadPassengers();
+    updateStatistics();
+}
+
+// Load passengers
+function loadPassengers() {
+    const passengersList = document.getElementById('passengers-list');
+    const emptyState = document.getElementById('empty-state');
+    
+    // If Django template already rendered passengers, don't clear them
+    const djangoPassengers = passengersList.querySelectorAll('.passenger-card').length;
+    if (djangoPassengers > 0) {
+        // Django already rendered passengers, just update counts
+        updateStatistics();
+        return;
+    }
+    
+    let filteredPassengers = passengers;
+    
+    // Apply filter
+    if (currentFilter !== 'all') {
+        filteredPassengers = passengers.filter(p => p.status === currentFilter);
+    }
+    
+    // Apply search
+    const searchTerm = document.getElementById('search-passenger').value.toLowerCase();
+    if (searchTerm) {
+        filteredPassengers = filteredPassengers.filter(p => 
+            p.name.toLowerCase().includes(searchTerm) ||
+            p.phone.includes(searchTerm) ||
+            p.ticketId.toLowerCase().includes(searchTerm) ||
+            p.seat.toLowerCase().includes(searchTerm)
+        );
+    }
+    
+    if (filteredPassengers.length === 0) {
+        passengersList.innerHTML = '';
+        emptyState.classList.remove('hidden');
+    } else {
+        emptyState.classList.add('hidden');
+        passengersList.innerHTML = '';
+        
+        filteredPassengers.forEach(passenger => {
+            const passengerCard = document.createElement('div');
+            passengerCard.className = `passenger-card bg-white border rounded-lg p-4 ${passenger.status}`;
+            passengerCard.innerHTML = `
+                <div class="flex items-start space-x-3">
+                    <div class="passenger-photo">
+                        ${passenger.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-semibold text-gray-900">${passenger.name}</h4>
+                            <span class="status-badge ${
+                                passenger.status === 'booked' ? 'bg-green-100 text-green-800' :
+                                passenger.status === 'paid' ? 'bg-teal-100 text-teal-800' :
+                                passenger.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                                'bg-yellow-100 text-yellow-800'
+                            }">
+                                ${passenger.status.toUpperCase()}
+                            </span>
+                        </div>
+                        
+                        <!-- Route Information -->
+                        <div class="bg-teal-50 rounded-lg p-3 mb-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <i class="fas fa-map-marker-alt text-teal-500 mr-2"></i>
+                                    <div>
+                                        <p class="text-xs text-teal-600 font-medium">FROM</p>
+                                        <p class="text-sm font-semibold text-teal-800">${passenger.from || 'N/A'}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center text-teal-400">
+                                    <i class="fas fa-arrow-right mx-2"></i>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fas fa-map-marker-alt text-red-500 mr-2"></i>
+                                    <div class="text-right">
+                                        <p class="text-xs text-red-600 font-medium">TO</p>
+                                        <p class="text-sm font-semibold text-red-800">${passenger.destination}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-1 text-sm">
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-ticket-alt mr-2 text-teal-500"></i>
+                                <span>Ticket: ${passenger.ticketId}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-chair mr-2 text-purple-500"></i>
+                                <span>Seat: ${passenger.seat}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-clock mr-2 text-green-500"></i>
+                                <span>${passenger.boardingTime}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-phone mr-2 text-indigo-500"></i>
+                                <span>${passenger.phone}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            passengersList.appendChild(passengerCard);
+        });
+    }
+    
+    document.getElementById('filtered-count').textContent = filteredPassengers.length;
+}
+
+// Filter passengers
+function filterPassengers(filter) {
+    currentFilter = filter;
+    
+    // Update button states
+    document.querySelectorAll('.filter-button').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.getAttribute('data-filter') === filter) {
+            btn.classList.add('active');
+        }
+    });
+    
+    loadPassengers();
+}
+
+// Search passengers
+function searchPassengers() {
+    loadPassengers();
+}
+
+// Toggle delay form
+function toggleDelayForm() {
+    const formContent = document.getElementById('delay-form-content');
+    const toggle = document.getElementById('delay-form-toggle');
+    
+    if (formContent.classList.contains('hidden')) {
+        formContent.classList.remove('hidden');
+        toggle.classList.remove('fa-chevron-down');
+        toggle.classList.add('fa-chevron-up');
+    } else {
+        formContent.classList.add('hidden');
+        toggle.classList.remove('fa-chevron-up');
+        toggle.classList.add('fa-chevron-down');
+    }
+}
+
+// Send delay notification
+function sendDelayNotification(event) {
+    event.preventDefault();
+    
+    const delayType = document.getElementById('delay-type').value;
+    const delayMinutes = document.getElementById('delay-minutes').value;
+    const delayMessage = document.getElementById('delay-message').value;
+    
+    if (!delayType || !delayMinutes) {
+        showNotification('Please fill in delay type and estimated delay time', 'error');
+        return;
+    }
+    
+    // Generate notification message
+    const notificationMessage = generateDelayNotification(delayType, delayMinutes, delayMessage);
+    
+    // Show preview modal
+    showNotificationPreview(notificationMessage);
+}
+
+// Generate delay notification message
+function generateDelayNotification(type, minutes, additionalInfo) {
+    const typeMessages = {
+        'traffic': 'Heavy traffic congestion',
+        'breakdown': 'Vehicle breakdown',
+        'weather': 'Adverse weather conditions',
+        'accident': 'Road accident',
+        'other': 'Operational issues'
+    };
+    
+    const baseMessage = typeMessages[type] || 'Delay';
+    
+    let message = 'DELAY NOTIFICATION\n\n';
+    message += 'Your bus is experiencing a delay of approximately ' + minutes + ' minutes due to ' + baseMessage + '.';
+    
+    if (additionalInfo) {
+        message += '\n\nAdditional Information: ' + additionalInfo;
+    }
+    
+    message += '\n\nWe apologize for the inconvenience and thank you for your patience.';
+    message += '\n\nUpdated departure time: ' + calculateNewDepartureTime(minutes);
+    
+    return message;
+}
+
+// Calculate new departure time
+function calculateNewDepartureTime(delayMinutes) {
+    const now = new Date();
+    const newTime = new Date(now.getTime() + (delayMinutes * 60000));
+    return newTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Show notification preview
+function showNotificationPreview(message) {
+    const modal = document.getElementById('notification-modal');
+    const previewText = document.getElementById('notification-preview-text');
+    const passengerCount = document.getElementById('notification-passenger-count');
+    
+    previewText.textContent = message;
+    passengerCount.textContent = passengers.filter(p => p.status === 'boarded' || p.status === 'pending').length;
+    
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+// Close notification modal
+function closeNotificationModal() {
+    document.getElementById('notification-modal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+}
+
+// Confirm send notification
+function confirmSendNotification() {
+    const activePassengers = passengers.filter(p => p.status === 'boarded' || p.status === 'pending');
+    
+    // Simulate sending notifications
+    showNotification(`Sending delay notification to ${activePassengers.length} passengers...`, 'info');
+    
+    setTimeout(() => {
+        closeNotificationModal();
+        clearDelayForm();
+        showNotification(`Delay notification sent successfully to ${activePassengers.length} passengers!`, 'success');
+        
+        // Log the notification (in real implementation, this would be saved to backend)
+        console.log('Delay notification sent:', {
+            passengers: activePassengers.length,
+            timestamp: new Date().toISOString(),
+            busNumber: assignedBus?.bus_number || 'Unknown'
+        });
+    }, 2000);
+}
+
+// Clear delay form
+function clearDelayForm() {
+    document.getElementById('delay-type').value = '';
+    document.getElementById('delay-minutes').value = '';
+    document.getElementById('delay-message').value = '';
+}
+
+// Update statistics
+function updateStatistics() {
+    const totalPassengers = passengers.length;
+    const bookingCountElement = document.getElementById('booking-count');
+    const djangoCount = bookingCountElement ? parseInt(bookingCountElement.getAttribute('data-count')) : 0;
+    
+    // Use Django count if JavaScript array is empty
+    const actualCount = totalPassengers > 0 ? totalPassengers : djangoCount;
+    
+    document.getElementById('total-passengers').textContent = actualCount;
+    document.getElementById('filtered-count').textContent = actualCount;
+}
+
+// Show notification
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full`;
+    
+    if (type === 'success') {
+        notification.className += ' bg-green-500 text-white';
+    } else if (type === 'error') {
+        notification.className += ' bg-red-500 text-white';
+    } else {
+        notification.className += ' bg-teal-500 text-white';
+    }
+    
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-3"></i>
+            <span class="font-medium">${message}</span>
+        </div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.classList.remove('translate-x-full');
+        notification.classList.add('translate-x-0');
+    }, 100);
+    
+    setTimeout(() => {
+        notification.classList.remove('translate-x-0');
+        notification.classList.add('translate-x-full');
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 300);
+    }, 3000);
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    initializePassengers();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,282 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Reports Dashboard - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-chart-bar mr-3 text-teal-600"></i>Reports Dashboard
+        </h1>
+        <p class="text-gray-600 mt-2">System analytics and performance metrics</p>
+    </div>
+
+    <!-- Overview Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-gradient-to-r from-teal-500 to-teal-600 rounded-xl shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-teal-100 text-sm mb-1">Total Buses</p>
+                    <p class="text-3xl font-bold">{{ total_buses }}</p>
+                </div>
+                <i class="fas fa-bus text-4xl text-teal-200 opacity-50"></i>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-green-100 text-sm mb-1">Active Routes</p>
+                    <p class="text-3xl font-bold">{{ active_routes }}</p>
+                </div>
+                <i class="fas fa-route text-4xl text-green-200 opacity-50"></i>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-purple-100 text-sm mb-1">Total Users</p>
+                    <p class="text-3xl font-bold">{{ total_users }}</p>
+                </div>
+                <i class="fas fa-users text-4xl text-purple-200 opacity-50"></i>
+            </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-teal-500 to-teal-600 rounded-xl shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-teal-100 text-sm mb-1">Today's Schedules</p>
+                    <p class="text-3xl font-bold">{{ today_schedules }}</p>
+                </div>
+                <i class="fas fa-calendar-alt text-4xl text-teal-200 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Complaint Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-yellow-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600 mb-1">Pending Complaints</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ pending_complaints }}</p>
+                </div>
+                <i class="fas fa-exclamation-triangle text-4xl text-yellow-500 opacity-50"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600 mb-1">Resolved Complaints</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ resolved_complaints }}</p>
+                </div>
+                <i class="fas fa-check-circle text-4xl text-green-500 opacity-50"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-teal-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600 mb-1">Total Complaints</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ total_complaints }}</p>
+                </div>
+                <i class="fas fa-comments text-4xl text-teal-500 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Complaint Resolution Graph -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-6">
+            <i class="fas fa-chart-pie mr-2 text-teal-500"></i>Complaint Resolution Status
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <div class="relative h-80">
+                <canvas id="complaintChart"></canvas>
+            </div>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                    <div class="flex items-center">
+                        <span class="w-4 h-4 rounded-full bg-yellow-500 mr-3"></span>
+                        <span class="text-gray-700 font-medium">Pending</span>
+                    </div>
+                    <span class="text-xl font-bold text-yellow-600">{{ pending_complaints }}</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                    <div class="flex items-center">
+                        <span class="w-4 h-4 rounded-full bg-blue-500 mr-3"></span>
+                        <span class="text-gray-700 font-medium">In Progress</span>
+                    </div>
+                    <span class="text-xl font-bold text-blue-600">{{ in_progress_complaints }}</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                    <div class="flex items-center">
+                        <span class="w-4 h-4 rounded-full bg-green-500 mr-3"></span>
+                        <span class="text-gray-700 font-medium">Resolved</span>
+                    </div>
+                    <span class="text-xl font-bold text-green-600">{{ resolved_complaints }}</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div class="flex items-center">
+                        <span class="w-4 h-4 rounded-full bg-gray-500 mr-3"></span>
+                        <span class="text-gray-700 font-medium">Closed</span>
+                    </div>
+                    <span class="text-xl font-bold text-gray-600">{{ closed_complaints }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Metrics -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-6">
+            <i class="fas fa-chart-line mr-2 text-teal-500"></i>Performance Metrics
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Complaint Resolution Rate</h3>
+                <div class="relative pt-1">
+                    <div class="flex mb-2 items-center justify-between">
+                        <div>
+                            <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-teal-600 bg-teal-200">
+                                Resolution Rate
+                            </span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-semibold inline-block text-teal-600">
+                                {{ resolution_rate }}%
+                            </span>
+                        </div>
+                    </div>
+                    <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-teal-200">
+                        <div data-width="{{ resolution_rate }}" class="progress-bar shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-teal-500"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">System Health</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600">Database Status</span>
+                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Healthy</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600">Server Uptime</span>
+                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">99.9%</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600">Response Time</span>
+                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Fast</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-6">
+            <i class="fas fa-bolt mr-2 text-teal-500"></i>Quick Actions
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <a href="{% url 'bus_create' %}" class="block p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition duration-200">
+                <div class="flex items-center">
+                    <i class="fas fa-plus-circle text-teal-500 mr-3"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Add New Bus</h4>
+                        <p class="text-sm text-gray-600">Register a new bus</p>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="{% url 'schedule_create' %}" class="block p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition duration-200">
+                <div class="flex items-center">
+                    <i class="fas fa-calendar-plus text-purple-500 mr-3"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Create Schedule</h4>
+                        <p class="text-sm text-gray-600">Add new schedule</p>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="{% url 'complaint_list' %}" class="block p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition duration-200">
+                <div class="flex items-center">
+                    <i class="fas fa-tasks text-teal-500 mr-3"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Manage Complaints</h4>
+                        <p class="text-sm text-gray-600">View pending issues</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+        animation: fadeIn 0.6s ease-out;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set progress bar widths
+    const progressBars = document.querySelectorAll('.progress-bar');
+    progressBars.forEach(bar => {
+        const width = bar.getAttribute('data-width');
+        bar.style.width = width + '%';
+    });
+
+    // Complaint Resolution Chart
+    const ctx = document.getElementById('complaintChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Pending', 'In Progress', 'Resolved', 'Closed'],
+            datasets: [{
+                data: [{{ pending_complaints }}, {{ in_progress_complaints }}, {{ resolved_complaints }}, {{ closed_complaints }}],
+                backgroundColor: [
+                    '#eab308',
+                    '#3b82f6',
+                    '#22c55e',
+                    '#6b7280'
+                ],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            let value = context.parsed || 0;
+                            let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            let percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                            return `${label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
+            },
+            cutout: '60%'
+        }
+    });
+});
+</script>
+{% endblock %}

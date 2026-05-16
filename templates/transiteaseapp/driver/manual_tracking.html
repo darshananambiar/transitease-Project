@@ -1,0 +1,491 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Manual Trip Tracking - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.tracking-container {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 2rem;
+    border-radius: 1rem;
+    color: white;
+    margin-bottom: 2rem;
+}
+
+.status-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+}
+
+.trip-status {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-not-started { background: #6b7280; color: white; }
+.status-in-progress { background: #10b981; color: white; }
+.status-completed { background: #14b8a6; color: white; }
+
+.bus-status {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-at-depot { background: #6b7280; color: white; }
+.status-en-route { background: #0d9488; color: white; }
+.status-at-stop { background: #10b981; color: white; }
+.status-completed { background: #14b8a6; color: white; }
+
+.action-button {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    border: none;
+    padding: 1rem 2rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0.5rem;
+    min-width: 150px;
+}
+
+.action-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.action-button:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.stop-selector {
+    margin: 1rem 0;
+}
+
+.stop-selector select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid #0f766e;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 2rem;
+    background: #0f766e;
+    border-radius: 1rem;
+    overflow: hidden;
+    margin: 1rem 0;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #059669);
+    transition: width 0.5s ease;
+}
+
+.stop-list {
+    background: white;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-top: 1rem;
+}
+
+.stop-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    margin-bottom: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.stop-item.completed {
+    background: #10b981;
+    color: white;
+}
+
+.stop-item.current {
+    background: #0d9488;
+    color: white;
+}
+
+.stop-item.upcoming {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.stop-number {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: rgba(37, 99, 235, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    margin-right: 1rem;
+}
+
+
+.alert-message {
+    background: #fef3c7;
+    border: 1px solid #0d9488;
+    color: #92400e;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin: 1rem 0;
+}
+
+.success-message {
+    background: #d1fae5;
+    border: 1px solid #10b981;
+    color: #065f46;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin: 1rem 0;
+}
+
+.error-message {
+    background: #fee2e2;
+    border: 1px solid #ef4444;
+    color: #991b1b;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin: 1rem 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+    <!-- Header -->
+    <div class="tracking-container">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold mb-2">
+                <i class="fas fa-route mr-3"></i>Manual Trip Tracking
+            </h1>
+            <p class="text-lg opacity-90">Track your trip progress manually for accurate passenger updates</p>
+        </div>
+    </div>
+
+    {% if trip_state %}
+    <!-- Trip Status Card -->
+    <div class="status-card">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900 mb-4">Trip Information</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Bus Number:</span>
+                        <span class="font-semibold">{{ bus.bus_number }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Route:</span>
+                        <span class="font-semibold">{{ schedule.route.name }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Trip Status:</span>
+                        <span class="trip-status status-{{ trip_state.trip_status }}">
+                            {{ trip_state.get_trip_status_display }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Bus Status:</span>
+                        <span class="bus-status status-{{ trip_state.bus_status }}">
+                            {{ trip_state.get_bus_status_display }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <h2 class="text-xl font-bold text-gray-900 mb-4">Current Location</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Current Stop:</span>
+                        <span class="font-semibold">
+                            {% if trip_state.current_stop %}
+                                {{ trip_state.current_stop.name }}
+                            {% else %}
+                                Not Started
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Next Stop:</span>
+                        <span class="font-semibold">
+                            {% if trip_state.next_stop %}
+                                {{ trip_state.next_stop.name }}
+                            {% else %}
+                                End of Route
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Progress:</span>
+                        <span class="font-semibold">{{ trip_state.progress_percentage|floatformat:1 }}%</span>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ trip_state.progress_percentage|default:0 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="status-card">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Trip Controls</h2>
+        
+        <div id="message-container"></div>
+        
+        <div class="flex flex-wrap gap-2 mb-4">
+            <!-- Start Trip Button -->
+            <button id="start-trip-btn" class="action-button" 
+                    {% if trip_state.trip_status != 'not_started' %}disabled{% endif %}
+                    onclick="performAction('start_trip')">
+                <i class="fas fa-play mr-2"></i>Start Trip
+            </button>
+            
+            <!-- Reached Stop Button -->
+            <button id="reach-stop-btn" class="action-button"
+                    {% if trip_state.trip_status != 'in_progress' %}disabled{% endif %}
+                    onclick="showStopSelector()">
+                <i class="fas fa-map-marker-alt mr-2"></i>Reached Stop
+            </button>
+            
+            <!-- Next Stop Button -->
+            <button id="next-stop-btn" class="action-button"
+                    {% if trip_state.trip_status != 'in_progress' %}disabled{% endif %}
+                    onclick="performAction('next_stop')">
+                <i class="fas fa-arrow-right mr-2"></i>Next Stop
+            </button>
+            
+            <!-- End Trip Button -->
+            <button id="end-trip-btn" class="action-button"
+                    {% if trip_state.trip_status != 'in_progress' %}disabled{% endif %}
+                    onclick="performAction('end_trip')">
+                <i class="fas fa-stop mr-2"></i>End Trip
+            </button>
+        </div>
+        
+        <!-- Stop Selector (Hidden by default) -->
+        <div id="stop-selector" class="stop-selector" style="display: none;">
+            <label for="stop-select" class="block text-sm font-medium text-gray-700 mb-2">
+                Select Current Stop:
+            </label>
+            <select id="stop-select" class="w-full p-2 border border-gray-300 rounded-md">
+                <option value="">Choose a stop...</option>
+                {% for stop in schedule.route.stops.all|dictsort:"stop_order" %}
+                <option value="{{ stop.id }}">{{ stop.stop_order }}. {{ stop.name }}</option>
+                {% endfor %}
+            </select>
+            <button onclick="confirmReachStop()" class="action-button mt-2">
+                <i class="fas fa-check mr-2"></i>Confirm Stop
+            </button>
+            <button onclick="hideStopSelector()" class="action-button" style="background: #6b7280;">
+                <i class="fas fa-times mr-2"></i>Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- Route Stops -->
+    {% if schedule and schedule.route.stops.exists %}
+    <div class="status-card">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Route Stops</h2>
+        <div class="stop-list">
+            {% for stop in schedule.route.stops.all|dictsort:"stop_order" %}
+            <div class="stop-item 
+                {% if trip_state.stop_index == forloop.counter0 %}current
+                {% elif trip_state.stop_index > forloop.counter0 %}completed
+                {% else %}upcoming{% endif %}">
+                <div class="stop-number">{{ stop.stop_order }}</div>
+                <div class="flex-1">
+                    <div class="font-medium">{{ stop.name }}</div>
+                    <div class="text-sm opacity-75">{{ stop.arrival_time_offset }} mins from start</div>
+                </div>
+                {% if trip_state.stop_index == forloop.counter0 %}
+                <i class="fas fa-map-marker-alt"></i>
+                {% elif trip_state.stop_index > forloop.counter0 %}
+                <i class="fas fa-check-circle"></i>
+                {% else %}
+                <i class="fas fa-clock"></i>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- No Trip State -->
+    <div class="status-card">
+        <div class="text-center">
+            <i class="fas fa-exclamation-triangle text-6xl text-yellow-500 mb-4"></i>
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">No Active Trip</h2>
+            <p class="text-gray-600 mb-4">
+                {% if schedule %}
+                    You have a schedule for today but haven't started tracking yet.
+                {% else %}
+                    No schedule found for today. Please contact your administrator.
+                {% endif %}
+            </p>
+            {% if schedule %}
+            <button onclick="performAction('start_trip')" class="action-button">
+                <i class="fas fa-play mr-2"></i>Start Trip Tracking
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if trip_state %}
+var tripId = '{{ trip_state.id|safe }}';
+{% else %}
+var tripId = '';
+{% endif %}
+
+function performAction(action) {
+    if (!tripId && action !== 'start_trip') {
+        showMessage('error', 'No active trip found');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('action', action);
+    if (tripId) {
+        formData.append('trip_id', tripId);
+    }
+    
+    fetch('/driver/trip-action/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            showMessage('success', data.message);
+            // Reload page to update UI
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showMessage('error', data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('error', 'An error occurred. Please try again.');
+    });
+}
+
+function showStopSelector() {
+    document.getElementById('stop-selector').style.display = 'block';
+}
+
+function hideStopSelector() {
+    document.getElementById('stop-selector').style.display = 'none';
+}
+
+function confirmReachStop() {
+    const stopSelect = document.getElementById('stop-select');
+    const selectedStopId = stopSelect.value;
+    
+    if (!selectedStopId) {
+        showMessage('error', 'Please select a stop');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('action', 'reach_stop');
+    formData.append('trip_id', tripId);
+    formData.append('stop_id', selectedStopId);
+    
+    fetch('/driver/trip-action/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            showMessage('success', data.message);
+            hideStopSelector();
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        } else {
+            showMessage('error', data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('error', 'An error occurred. Please try again.');
+    });
+}
+
+
+function showMessage(type, message) {
+    const container = document.getElementById('message-container');
+    const messageClass = type === 'success' ? 'success-message' : 
+                        type === 'error' ? 'error-message' : 'alert-message';
+    
+    container.innerHTML = '<div class="' + messageClass + '">' + message + '</div>';
+    
+    // Auto-hide after 5 seconds
+    setTimeout(() => {
+        container.innerHTML = '';
+    }, 5000);
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Auto-refresh every 30 seconds
+setInterval(() => {
+    window.location.reload();
+}, 30000);
+</script>
+{% endblock %}

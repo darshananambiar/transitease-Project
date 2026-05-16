@@ -1,0 +1,332 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Ticket Search - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-search mr-3 text-teal-600"></i>Ticket Search
+        </h1>
+        <p class="text-gray-600 mt-2">Find passenger tickets quickly and easily</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- Search Panel -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-xl shadow-lg p-6 sticky top-4">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-filter mr-2 text-teal-600"></i>Search & Filter
+                </h2>
+                
+                <form method="get" class="space-y-4">
+                    <!-- Search by Passenger -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-user mr-2"></i>Passenger Name
+                        </label>
+                        <input 
+                            type="text" 
+                            name="passenger_name" 
+                            value="{{ request.GET.passenger_name }}"
+                            placeholder="Enter passenger name..."
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        >
+                    </div>
+
+                    <!-- Search by Phone -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-phone mr-2"></i>Phone Number
+                        </label>
+                        <input 
+                            type="text" 
+                            name="phone" 
+                            value="{{ request.GET.phone }}"
+                            placeholder="Enter phone number..."
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        >
+                    </div>
+
+                    <!-- Search by Email -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-envelope mr-2"></i>Email
+                        </label>
+                        <input 
+                            type="email" 
+                            name="email" 
+                            value="{{ request.GET.email }}"
+                            placeholder="Enter email..."
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        >
+                    </div>
+
+                    <!-- Search by Route -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-route mr-2"></i>Route
+                        </label>
+                        <select name="route" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="">All Routes</option>
+                            {% for route in routes %}
+                                <option value="{{ route.id }}" {% if request.GET.route == route.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ route.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Search by Bus -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-bus mr-2"></i>Bus Number
+                        </label>
+                        <input 
+                            type="text" 
+                            name="bus_number" 
+                            value="{{ request.GET.bus_number }}"
+                            placeholder="e.g., MH-01-AB-1234"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        >
+                    </div>
+
+                    <!-- Journey Date -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-calendar mr-2"></i>Journey Date
+                        </label>
+                        <input 
+                            type="date" 
+                            name="journey_date" 
+                            value="{{ request.GET.journey_date }}"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        >
+                    </div>
+
+                    <!-- Booking ID -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-hashtag mr-2"></i>Booking ID (Partial)
+                        </label>
+                        <input 
+                            type="text" 
+                            name="booking_id" 
+                            value="{{ request.GET.booking_id }}"
+                            placeholder="Enter partial booking ID..."
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono text-sm"
+                        >
+                    </div>
+
+                    <!-- Ticket Status -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-info-circle mr-2"></i>Ticket Status
+                        </label>
+                        <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="">All Status</option>
+                            <option value="paid" {% if request.GET.status == 'paid' %}selected{% endif %}>Paid</option>
+                            <option value="used" {% if request.GET.status == 'used' %}selected{% endif %}>Used</option>
+                            <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                            <option value="expired" {% if request.GET.status == 'expired' %}selected{% endif %}>Expired</option>
+                        </select>
+                    </div>
+
+                    <!-- Search Buttons -->
+                    <div class="flex space-x-3 pt-4">
+                        <button type="submit" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg font-medium">
+                            <i class="fas fa-search mr-2"></i>Search
+                        </button>
+                        <a href="{% url 'assistance_ticket_search' %}" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-medium text-center">
+                            <i class="fas fa-times mr-2"></i>Clear
+                        </a>
+                    </div>
+                </form>
+
+                <!-- Quick Links -->
+                <div class="mt-6 pt-6 border-t border-gray-200">
+                    <h3 class="text-sm font-semibold text-gray-900 mb-3">Quick Links</h3>
+                    <div class="space-y-2">
+                        <a href="{% url 'assistance_today_tickets' %}" class="block text-sm text-teal-600 hover:text-teal-800">
+                            <i class="fas fa-calendar-day mr-2"></i>Today's Tickets
+                        </a>
+                        <a href="{% url 'assistance_ticket_verification' %}" class="block text-sm text-green-600 hover:text-green-800">
+                            <i class="fas fa-ticket-alt mr-2"></i>Verify Ticket
+                        </a>
+                        <a href="{% url 'assistance_dashboard' %}" class="block text-sm text-gray-600 hover:text-gray-800">
+                            <i class="fas fa-home mr-2"></i>Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="lg:col-span-3">
+            <!-- Search Summary -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-semibold text-gray-900">
+                            <i class="fas fa-list mr-2 text-teal-600"></i>Search Results
+                        </h2>
+                        <p class="text-sm text-gray-600 mt-1">
+                            {% if tickets %}
+                                Found {{ tickets.count }} ticket{{ tickets.count|pluralize }}
+                            {% else %}
+                                No tickets found
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% if tickets %}
+                        <div class="flex space-x-2">
+                             <button onclick="window.print()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                                <i class="fas fa-print mr-2"></i>Print
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Results List -->
+            {% if tickets %}
+                <div class="space-y-4">
+                    {% for ticket in tickets %}
+                    <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+                        <div class="flex flex-col lg:flex-row lg:justify-between lg:items-start">
+                            <!-- Ticket Info -->
+                            <div class="flex-1 mb-4 lg:mb-0 lg:mr-6">
+                                <div class="flex items-start justify-between mb-3">
+                                    <div>
+                                        <h3 class="text-lg font-semibold text-gray-900">{{ ticket.route.name }}</h3>
+                                        <p class="text-sm text-gray-600">{{ ticket.from_stop.name }} → {{ ticket.to_stop.name }}</p>
+                                    </div>
+                                    <div class="flex flex-col items-end gap-2">
+                                        <span class="px-3 py-1 text-xs font-medium rounded-full 
+                                            {% if ticket.status == 'paid' %}bg-green-100 text-green-800
+                                            {% elif ticket.status == 'used' %}bg-teal-100 text-teal-800
+                                            {% elif ticket.status == 'cancelled' %}bg-red-100 text-red-800
+                                            {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                            {{ ticket.status|title }}
+                                        </span>
+                                        {% if ticket.verified_at %}
+                                        <span class="px-3 py-1 text-xs font-medium rounded-full bg-teal-100 text-teal-800">
+                                            <i class="fas fa-check-circle mr-1"></i>Verified
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                        <span class="text-gray-600">Booking ID:</span>
+                                        <span class="font-mono bg-gray-100 px-2 py-1 rounded ml-2">{{ ticket.booking_id|truncatechars:12 }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-gray-600">Passenger:</span>
+                                        <span class="font-medium ml-2">{{ ticket.passenger.username }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-gray-600">Journey Date:</span>
+                                        <span class="font-medium ml-2">{{ ticket.journey_date|date:"M d, Y" }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-gray-600">Price:</span>
+                                        <span class="font-medium ml-2">₹{{ ticket.price }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-gray-600">Booked:</span>
+                                        <span class="font-medium ml-2">{{ ticket.booked_at|date:"M d, Y H:i" }}</span>
+                                    </div>
+                                    {% if ticket.verified_at %}
+                                    <div class="md:col-span-2">
+                                        <span class="text-gray-600">Verified:</span>
+                                        <span class="font-medium ml-2 text-teal-700">
+                                            <i class="fas fa-check-circle mr-1"></i>
+                                            {{ ticket.verified_at|date:"M d, Y H:i" }} by {{ ticket.verified_by.username|default:"Unknown" }}
+                                        </span>
+                                    </div>
+                                    {% endif %}
+                                    {% if ticket.schedule and ticket.schedule.bus %}
+                                    <div>
+                                        <span class="text-gray-600">Bus:</span>
+                                        <span class="font-medium ml-2">{{ ticket.schedule.bus.bus_number }}</span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex flex-col space-y-2 lg:ml-4">
+                                <button onclick="verifyTicket('{{ ticket.booking_id }}')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                                    <i class="fas fa-check mr-2"></i>Verify
+                                </button>
+                                <button onclick="copyBookingId('{{ ticket.booking_id }}')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                                    <i class="fas fa-copy mr-2"></i>Copy ID
+                                </button>
+                                <a href="{% url 'manual_ticket_verify' %}?booking_id={{ ticket.booking_id }}" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium text-center">
+                                    <i class="fas fa-qrcode mr-2"></i>Full Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <!-- No Results -->
+                <div class="bg-white rounded-xl shadow-lg p-12 text-center">
+                    <i class="fas fa-search text-6xl text-gray-300 mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">No tickets found</h3>
+                    <p class="text-gray-500 mb-6">Try adjusting your search criteria or browse all tickets.</p>
+                    <div class="space-x-3">
+                        <a href="{% url 'assistance_today_tickets' %}" class="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg font-medium">
+                            <i class="fas fa-calendar-day mr-2"></i>View Today's Tickets
+                        </a>
+                        <a href="{% url 'assistance_ticket_search' %}" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg font-medium">
+                            <i class="fas fa-redo mr-2"></i>Clear Search
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function verifyTicket(bookingId) {
+    // Redirect to verification with pre-filled booking ID
+    window.location.href = `/assistance/verify-manual/?booking_id=${bookingId}`;
+}
+
+function copyBookingId(bookingId) {
+    navigator.clipboard.writeText(bookingId).then(function() {
+        showNotification('Booking ID copied to clipboard!', 'success');
+    }, function(err) {
+        showNotification('Failed to copy booking ID', 'error');
+    });
+}
+
+function exportResults() {
+    // Simple CSV export functionality
+    window.print();
+}
+
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 p-4 rounded-lg text-white z-50 fade-in ${
+        type === 'success' ? 'bg-green-500' : 'bg-red-500'
+    }`;
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-2"></i>
+            <span>${message}</span>
+        </div>
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}

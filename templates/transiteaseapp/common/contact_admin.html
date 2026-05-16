@@ -1,0 +1,277 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Contact Admin - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.urgent-form {
+    transition: all 0.3s ease;
+}
+
+.urgent-form:hover {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+.urgency-badge {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.urgency-low { background: #e0f2fe; color: #0369a1; }
+.urgency-medium { background: #fef3c7; color: #d97706; }
+.urgency-high { background: #fee2e2; color: #dc2626; }
+.urgency-critical { background: #fecaca; color: #991b1b; }
+
+.status-badge {
+    font-size: 10px;
+    padding: 3px 6px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.status-pending { background: #fef3c7; color: #d97706; }
+.status-in_progress { background: #ccfbf1; color: #0d9488; }
+.status-resolved { background: #d1fae5; color: #059669; }
+.status-closed { background: #f3f4f6; color: #6b7280; }
+
+.request-card {
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+}
+
+.request-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.request-card.urgency-low { border-left-color: #0369a1; }
+.request-card.urgency-medium { border-left-color: #d97706; }
+.request-card.urgency-high { border-left-color: #dc2626; }
+.request-card.urgency-critical { border-left-color: #991b1b; }
+
+.contact-button {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    transition: all 0.3s ease;
+}
+
+.contact-button:hover {
+    background: linear-gradient(135deg, #991b1b, #7f1d1d);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(220, 38, 38, 0.3);
+}
+
+.form-input {
+    transition: all 0.3s ease;
+}
+
+.form-input:focus {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.template-button {
+    transition: all 0.3s ease;
+}
+
+.template-button:hover {
+    background: #f9fafb;
+    border-color: #dc2626;
+    color: #dc2626;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-exclamation-triangle mr-3 text-red-600"></i>Contact Admin for Urgent Assistance
+        </h1>
+        <p class="text-gray-600 mt-2">Get immediate help from administrators for urgent issues</p>
+    </div>
+
+    <!-- Quick Contact Buttons -->
+    <div class="bg-red-50 border border-red-200 rounded-xl p-6 mb-8">
+        <h3 class="text-lg font-semibold text-red-800 mb-4">
+            <i class="fas fa-bolt mr-2"></i>Quick Emergency Contact
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button onclick="useTemplate('emergency')" class="template-button bg-white border border-gray-300 rounded-lg p-4 text-left hover:bg-red-50">
+                <div class="flex items-center">
+                    <i class="fas fa-ambulance text-red-600 text-2xl mr-3"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Medical Emergency</h4>
+                        <p class="text-sm text-gray-600">Immediate medical assistance needed</p>
+                    </div>
+                </div>
+            </button>
+            <button onclick="useTemplate('breakdown')" class="template-button bg-white border border-gray-300 rounded-lg p-4 text-left hover:bg-red-50">
+                <div class="flex items-center">
+                    <i class="fas fa-tools text-red-600 text-2xl mr-3"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Vehicle Breakdown</h4>
+                        <p class="text-sm text-gray-600">Bus has broken down</p>
+                    </div>
+                </div>
+            </button>
+            <button onclick="useTemplate('accident')" class="template-button bg-white border border-gray-300 rounded-lg p-4 text-left hover:bg-red-50">
+                <div class="flex items-center">
+                    <i class="fas fa-car-crash text-red-600 text-2xl mr-3"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Accident</h4>
+                        <p class="text-sm text-gray-600">Traffic accident occurred</p>
+                    </div>
+                </div>
+            </button>
+            <button onclick="useTemplate('security')" class="template-button bg-white border border-gray-300 rounded-lg p-4 text-left hover:bg-red-50">
+                <div class="flex items-center">
+                    <i class="fas fa-shield-alt text-red-600 text-2xl mr-3"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Security Issue</h4>
+                        <p class="text-sm text-gray-600">Security or safety concern</p>
+                    </div>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Contact Form -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8 urgent-form">
+        <h3 class="text-xl font-bold text-gray-900 mb-6">
+            <i class="fas fa-paper-plane mr-2 text-red-600"></i>Send Urgent Request
+        </h3>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Urgency Level</label>
+                    <select name="urgency_level" class="form-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                        <option value="low">Low - Non-urgent issue</option>
+                        <option value="medium" selected>Medium - Needs attention soon</option>
+                        <option value="high">High - Urgent attention needed</option>
+                        <option value="critical">Critical - Immediate action required</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Request Type</label>
+                    <select name="request_type" class="form-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                        <option value="technical">Technical Issue</option>
+                        <option value="emergency">Emergency</option>
+                        <option value="schedule">Schedule Problem</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="mt-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Subject *</label>
+                <input type="text" name="subject" required class="form-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Brief description of the issue">
+            </div>
+            
+            <div class="mt-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Detailed Message *</label>
+                <textarea name="message" required rows="6" class="form-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Please provide detailed information about your urgent request..."></textarea>
+            </div>
+            
+            <div class="flex justify-end mt-6">
+                <button type="submit" class="contact-button text-white font-semibold py-3 px-8 rounded-lg">
+                    <i class="fas fa-paper-plane mr-2"></i>Send Urgent Request
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Request History -->
+    {% if user_requests %}
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <h3 class="text-xl font-bold text-gray-900 mb-6">
+            <i class="fas fa-history mr-2 text-gray-600"></i>Your Recent Requests
+        </h3>
+        
+        <div class="space-y-4">
+            {% for request in user_requests %}
+            <div class="request-card bg-white border rounded-lg p-4 urgency-{{ request.urgency_level }}">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h4 class="font-semibold text-gray-900">{{ request.subject }}</h4>
+                        <p class="text-sm text-gray-600 mt-1">{{ request.created_at|date:"M d, Y H:i" }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="urgency-badge urgency-{{ request.urgency_level }}">
+                            {{ request.get_urgency_level_display|upper }}
+                        </span>
+                        <span class="status-badge status-{{ request.status }}">
+                            {{ request.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                
+                <p class="text-gray-700 mb-3">{{ request.message|truncatewords:30 }}</p>
+                
+                {% if request.admin_response %}
+                <div class="bg-teal-50 border border-teal-200 rounded-lg p-3">
+                    <p class="text-sm font-semibold text-teal-800 mb-1">Admin Response:</p>
+                    <p class="text-sm text-teal-700">{{ request.admin_response }}</p>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function useTemplate(type) {
+    const templates = {
+        emergency: {
+            subject: 'Medical Emergency - Immediate Assistance Required',
+            message: 'There is a medical emergency that requires immediate attention. Please provide urgent assistance. Location: [Current location if known]. Details: [Describe the medical situation].',
+            urgency: 'critical',
+            type: 'emergency'
+        },
+        breakdown: {
+            subject: 'Vehicle Breakdown - Bus Out of Service',
+            message: 'The bus has broken down and is currently out of service. Location: [Current location]. Issue: [Describe the breakdown]. Passengers on board: [Number]. Need immediate assistance for alternative arrangements.',
+            urgency: 'high',
+            type: 'technical'
+        },
+        accident: {
+            subject: 'Traffic Accident - Immediate Help Needed',
+            message: 'A traffic accident has occurred involving our bus. Location: [Current location]. Injuries: [If any]. Police contacted: [Yes/No]. Need immediate assistance and guidance.',
+            urgency: 'critical',
+            type: 'emergency'
+        },
+        security: {
+            subject: 'Security Issue - Urgent Attention Required',
+            message: 'There is a security/safety issue that requires immediate attention. Type of issue: [Describe]. Location: [Current location]. People involved: [Number/description]. Need immediate admin intervention.',
+            urgency: 'high',
+            type: 'emergency'
+        }
+    };
+    
+    const template = templates[type];
+    if (template) {
+        document.querySelector('select[name="urgency_level"]').value = template.urgency;
+        document.querySelector('select[name="request_type"]').value = template.type;
+        document.querySelector('input[name="subject"]').value = template.subject;
+        document.querySelector('textarea[name="message"]').value = template.message;
+        
+        // Scroll to form
+        document.querySelector('.urgent-form').scrollIntoView({ behavior: 'smooth' });
+    }
+}
+</script>
+{% endblock %}

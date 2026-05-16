@@ -1,0 +1,1586 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Payment - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Hero Section */
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="payment" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">💳</text></pattern></defs><rect width="100" height="100" fill="url(%23payment)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    opacity: 0.9;
+    margin-bottom: 0;
+}
+
+/* Modern Cards */
+.modern-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.modern-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.modern-card:hover::before {
+    transform: scaleX(1);
+}
+
+.modern-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.card-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.card-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.2rem;
+}
+
+/* Payment Method Cards */
+.payment-method-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 2px solid #e5e7eb;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    background: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.payment-method-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.payment-method-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.15);
+    border-color: #0d9488;
+}
+
+.payment-method-card:hover::before {
+    transform: scaleX(1);
+}
+
+.payment-method-card.active {
+    border-color: #0d9488;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(234, 8, 12, 0.05) 100%);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+.payment-method-card.active::before {
+    transform: scaleX(1);
+}
+
+.payment-method-card.active .payment-icon {
+    color: #0d9488;
+    transform: scale(1.1);
+}
+
+.payment-icon {
+    font-size: 2.5rem;
+    color: #6b7280;
+    transition: all 0.3s ease;
+    margin-bottom: 1rem;
+}
+
+.payment-method-card h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.25rem;
+}
+
+.payment-method-card p {
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+/* Payment Forms */
+.payment-form {
+    display: none;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+}
+
+.payment-form.active {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Form Input Styling */
+.form-input {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.75rem;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: white;
+    color: #374151;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+    transform: translateY(-1px);
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #374151;
+    font-size: 0.9rem;
+}
+
+.form-select {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.75rem;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: white;
+    color: #374151;
+}
+
+.form-select:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+/* Payment Sections */
+.payment-section {
+    border-radius: 1rem;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    border: 2px solid;
+    position: relative;
+    overflow: hidden;
+}
+
+.payment-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--section-color), var(--section-color-dark));
+}
+
+.gpay-section {
+    --section-color: #14b8a6;
+    --section-color-dark: #0d9488;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(37, 99, 235, 0.05) 100%);
+    border-color: #14b8a6;
+}
+
+.upi-section {
+    --section-color: #8b5cf6;
+    --section-color-dark: #7c3aed;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.05) 0%, rgba(124, 58, 237, 0.05) 100%);
+    border-color: #8b5cf6;
+}
+
+.card-section {
+    --section-color: #10b981;
+    --section-color-dark: #059669;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(5, 150, 105, 0.05) 100%);
+    border-color: #10b981;
+}
+
+.netbanking-section {
+    --section-color: #0d9488;
+    --section-color-dark: #0f766e;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(234, 8, 12, 0.05) 100%);
+    border-color: #0d9488;
+}
+
+.payment-section h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--section-color-dark);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.payment-section h3 i {
+    font-size: 1.5rem;
+}
+
+/* QR Code Styling */
+.qr-container {
+    text-align: center;
+    margin: 2rem 0;
+}
+
+.qr-code {
+    border-radius: 1rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+}
+
+.qr-code:hover {
+    transform: scale(1.05);
+    box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
+}
+
+.qr-scanning {
+    animation: scan 2s ease infinite;
+}
+
+@keyframes scan {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(10px); }
+}
+
+/* Card Input Formatting */
+.card-input {
+    letter-spacing: 2px;
+    font-family: 'Courier New', monospace;
+}
+
+/* Success Animations */
+.success-animation {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+}
+
+.success-animation.active {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.success-content {
+    background: white;
+    padding: 3rem;
+    border-radius: 1.5rem;
+    text-align: center;
+    max-width: 450px;
+    animation: scaleIn 0.5s ease;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.checkmark {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+    animation: pulse 1s ease infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+.checkmark::after {
+    content: '✓';
+    color: white;
+    font-size: 2.5rem;
+    font-weight: bold;
+}
+
+/* Loading Spinner */
+.loading-spinner {
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #0d9488;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 1.5rem auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Payment Button */
+.payment-btn {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    transition: all 0.3s ease;
+    color: white;
+    font-weight: 600;
+    padding: 1rem 2rem;
+    border-radius: 0.75rem;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transform: translateY(0);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.payment-btn:focus {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+.payment-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.3);
+}
+
+.payment-btn:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.payment-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s ease;
+}
+
+.payment-btn:hover::before {
+    left: 100%;
+}
+
+.payment-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.payment-btn:disabled:hover {
+    transform: none;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.payment-btn.loading {
+    pointer-events: none;
+}
+
+.payment-btn .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s ease-in-out infinite;
+    margin-right: 8px;
+}
+
+/* Info Boxes */
+.info-box {
+    border-radius: 0.75rem;
+    padding: 1rem;
+    margin-top: 1rem;
+    border: 1px solid;
+    font-size: 0.875rem;
+}
+
+.info-box i {
+    margin-right: 0.5rem;
+}
+
+.gpay-info {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+    border-color: #14b8a6;
+    color: #115e59;
+}
+
+.upi-info {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
+    border-color: #8b5cf6;
+    color: #6d28d9;
+}
+
+.card-info {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+    border-color: #10b981;
+    color: #047857;
+}
+
+.netbanking-info {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(234, 8, 12, 0.1) 100%);
+    border-color: #0d9488;
+    color: #c2410c;
+}
+
+/* Order Summary Enhancements */
+.order-summary {
+    position: sticky;
+    top: 2rem;
+}
+
+/* Ticket Card Design */
+.ticket-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+    border-radius: 1rem;
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(13, 148, 136, 0.15);
+    border: 2px solid #0d9488;
+    position: relative;
+}
+
+.ticket-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(90deg, #0d9488, #14b8a6, #06b6d4);
+}
+
+.ticket-header {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 1.5rem;
+    text-align: center;
+    position: relative;
+}
+
+.ticket-header::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 0;
+    right: 0;
+    height: 20px;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%);
+}
+
+.ticket-logo {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+.ticket-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.ticket-subtitle {
+    font-size: 0.875rem;
+    opacity: 0.9;
+}
+
+.ticket-body {
+    padding: 2rem 1.5rem;
+    position: relative;
+}
+
+.ticket-divider {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #0d9488, transparent);
+    margin: 1.5rem 0;
+    position: relative;
+}
+
+.ticket-divider::before,
+.ticket-divider::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: #f0fdfa;
+    border: 2px solid #0d9488;
+    border-radius: 50%;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.ticket-divider::before {
+    left: -6px;
+}
+
+.ticket-divider::after {
+    right: -6px;
+}
+
+.ticket-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: rgba(13, 148, 136, 0.05);
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.ticket-row:hover {
+    background: rgba(13, 148, 136, 0.1);
+    transform: translateX(5px);
+}
+
+.ticket-label {
+    font-size: 0.875rem;
+    color: #6b7280;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ticket-label i {
+    color: #0d9488;
+    width: 1.25rem;
+}
+
+.ticket-value {
+    font-weight: 600;
+    color: #374151;
+    font-size: 1rem;
+    text-align: right;
+}
+
+.ticket-value.highlight {
+    color: #0d9488;
+    font-size: 1.125rem;
+}
+
+.ticket-route {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.ticket-route-name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.ticket-route-path {
+    font-size: 0.875rem;
+    opacity: 0.9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.ticket-route-path i {
+    font-size: 0.75rem;
+}
+
+.ticket-price-section {
+    background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+    padding: 1.5rem;
+    border-radius: 0.75rem;
+    border: 2px dashed #0d9488;
+    margin-top: 1rem;
+}
+
+.ticket-price-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.ticket-price-row:last-child {
+    margin-bottom: 0;
+}
+
+.ticket-price-label {
+    color: #6b7280;
+}
+
+.ticket-price-value {
+    font-weight: 600;
+    color: #374151;
+}
+
+.ticket-total {
+    border-top: 2px solid #0d9488;
+    padding-top: 1rem;
+    margin-top: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.ticket-total-label {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0d9488;
+    text-transform: uppercase;
+}
+
+.ticket-total-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #0d9488;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+.summary-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.summary-item:last-child {
+    border-bottom: none;
+}
+
+.summary-label {
+    color: #6b7280;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.summary-value {
+    font-weight: 600;
+    color: #374151;
+}
+
+.total-amount {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0d9488;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2rem;
+    }
+    
+    .modern-card {
+        padding: 1.5rem;
+    }
+    
+    .payment-method-card {
+        padding: 1rem;
+    }
+    
+    .payment-icon {
+        font-size: 2rem;
+    }
+    
+    .payment-section {
+        padding: 1.5rem;
+    }
+    
+    .success-content {
+        padding: 2rem;
+        margin: 1rem;
+    }
+}
+
+/* Screen Reader Only Content */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container mx-auto px-4">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                <i class="fas fa-credit-card mr-3"></i>Secure Payment
+            </h1>
+            <p class="hero-subtitle">Complete your booking with our secure payment system</p>
+        </div>
+    </div>
+</div>
+
+<div class="container mx-auto px-4">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Order Summary -->
+        <div class="lg:col-span-1">
+            <div class="ticket-card order-summary">
+                <div class="ticket-header">
+                    <div class="ticket-logo">
+                        <i class="fas fa-ticket-alt"></i>
+                    </div>
+                    <h2 class="ticket-title">TransitEase Ticket</h2>
+                    <p class="ticket-subtitle">Your Journey Details</p>
+                </div>
+                
+                <div class="ticket-body">
+                    <!-- Route Information -->
+                    <div class="ticket-route">
+                        <div class="ticket-route-name">
+                            <i class="fas fa-bus mr-2"></i>{{ ticket.route.name }}
+                        </div>
+                        <div class="ticket-route-path">
+                            <span>{{ ticket.from_stop.name }}</span>
+                            <i class="fas fa-arrow-right"></i>
+                            <span>{{ ticket.to_stop.name }}</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Booking Details -->
+                    <div class="ticket-row">
+                        <span class="ticket-label">
+                            <i class="fas fa-hashtag"></i>Booking ID
+                        </span>
+                        <span class="ticket-value highlight font-mono">{{ ticket.booking_id|slice:":8" }}...</span>
+                    </div>
+                    
+                    <div class="ticket-row">
+                        <span class="ticket-label">
+                            <i class="fas fa-calendar-alt"></i>Journey Date
+                        </span>
+                        <span class="ticket-value">{{ ticket.journey_date|date:"M d, Y" }}</span>
+                    </div>
+                    
+                    <div class="ticket-row">
+                        <span class="ticket-label">
+                            <i class="fas fa-tag"></i>Ticket Type
+                        </span>
+                        <span class="ticket-value">{{ ticket.ticket_type.name }}</span>
+                    </div>
+                    
+                    <div class="ticket-divider"></div>
+                    
+                    <!-- Price Section -->
+                    <div class="ticket-price-section">
+                        <div class="ticket-price-row">
+                            <span class="ticket-price-label">Base Fare</span>
+                            <span class="ticket-price-value">₹{{ ticket.price|add:"-5" }}</span>
+                        </div>
+                        <div class="ticket-price-row">
+                            <span class="ticket-price-label">Convenience Fee</span>
+                            <span class="ticket-price-value">₹5.00</span>
+                        </div>
+                        <div class="ticket-total">
+                            <span class="ticket-total-label">Total Amount</span>
+                            <span class="ticket-total-value">₹{{ ticket.price }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Payment Methods -->
+        <div class="lg:col-span-2">
+            <div class="modern-card">
+                <h2 class="card-title">
+                    <div class="card-icon">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    Select Payment Method
+                </h2>
+                
+                <!-- Payment Method Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6" role="radiogroup" aria-labelledby="payment-method-label">
+                    <!-- GPay -->
+                    <div class="payment-method-card" data-method="gpay" 
+                         role="radio" 
+                         aria-checked="false" 
+                         tabindex="0" 
+                         aria-label="Google Pay payment method"
+                         title="Select Google Pay to pay via QR code">
+                        <div class="payment-icon">
+                            <i class="fas fa-qrcode" aria-hidden="true"></i>
+                        </div>
+                        <h3>GPay</h3>
+                        <p>Scan QR Code</p>
+                    </div>
+                    
+                    <!-- UPI -->
+                    <div class="payment-method-card" data-method="upi"
+                         role="radio" 
+                         aria-checked="false" 
+                         tabindex="0" 
+                         aria-label="UPI payment method"
+                         title="Select UPI to pay via UPI ID">
+                        <div class="payment-icon">
+                            <i class="fas fa-mobile-alt" aria-hidden="true"></i>
+                        </div>
+                        <h3>UPI</h3>
+                        <p>username@upi</p>
+                    </div>
+                    
+                    <!-- Card -->
+                    <div class="payment-method-card" data-method="card"
+                         role="radio" 
+                         aria-checked="false" 
+                         tabindex="0" 
+                         aria-label="Credit/Debit Card payment method"
+                         title="Select Card to pay via Credit or Debit card">
+                        <div class="payment-icon">
+                            <i class="fas fa-credit-card" aria-hidden="true"></i>
+                        </div>
+                        <h3>Card</h3>
+                        <p>Credit/Debit</p>
+                    </div>
+                    
+                    <!-- Net Banking -->
+                    <div class="payment-method-card" data-method="netbanking"
+                         role="radio" 
+                         aria-checked="false" 
+                         tabindex="0" 
+                         aria-label="Net Banking payment method"
+                         title="Select Net Banking to pay via bank transfer">
+                        <div class="payment-icon">
+                            <i class="fas fa-university" aria-hidden="true"></i>
+                        </div>
+                        <h3>Net Banking</h3>
+                        <p>Bank Transfer</p>
+                    </div>
+                </div>
+                
+                <!-- Payment Forms -->
+                <form id="paymentForm" method="post" class="space-y-6" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="payment_method" id="paymentMethod" value="">
+                    
+                    <!-- GPay Form -->
+                    <fieldset id="gpay-form" class="payment-form">
+                        <legend class="sr-only">Google Pay Payment</legend>
+                        <div class="payment-section gpay-section">
+                            <h3>
+                                <i class="fas fa-qrcode"></i>
+                                Pay with Google Pay
+                            </h3>
+                            
+                            <div class="qr-container">
+                                <div class="qr-scanning inline-block">
+                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=transitease@okaxis&pn=TransitEase&am={{ ticket.price }}&cu=INR&tr={{ ticket.booking_id }}&tn=Bus Ticket - {{ ticket.route.name }} - {{ ticket.from_stop.name }} to {{ ticket.to_stop.name }}" 
+                                         alt="GPay QR Code" class="qr-code">
+                                </div>
+                                <p class="text-gray-600 mt-4">Scan this QR code with Google Pay</p>
+                                <p class="text-sm text-gray-500">Amount: ₹{{ ticket.price }}</p>
+                            </div>
+                            
+                            <div class="info-box gpay-info">
+                                <i class="fas fa-info-circle"></i>
+                                Open Google Pay → Scan QR code → Enter amount → Pay
+                            </div>
+                        </div>
+                    </fieldset>
+                    
+                    <!-- UPI Form -->
+                    <fieldset id="upi-form" class="payment-form">
+                        <legend class="sr-only">UPI Payment</legend>
+                        <div class="payment-section upi-section">
+                            <h3>
+                                <i class="fas fa-mobile-alt"></i>
+                                Pay with UPI
+                            </h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="form-label" for="upiId">UPI ID</label>
+                                    <input type="text" name="upi_id" id="upiId" 
+                                           class="form-input"
+                                           placeholder="username@bank" 
+                                           pattern="[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+" 
+                                           aria-describedby="upi-help upi-error"
+                                           aria-required="true"
+                                           autocomplete="username"
+                                           inputmode="text"
+                                           required>
+                                    <p id="upi-help" class="text-xs text-gray-500 mt-1">Enter your UPI ID (e.g., john@ybl)</p>
+                                    <div id="upi-error" class="sr-only" role="alert" aria-live="polite"></div>
+                                </div>
+                                
+                                <div class="info-box upi-info">
+                                    <i class="fas fa-shield-alt"></i>
+                                    Supported apps: PhonePe, Paytm, Google Pay, BHIM, etc.
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                    
+                    <!-- Card Form -->
+                    <fieldset id="card-form" class="payment-form">
+                        <legend class="sr-only">Credit/Debit Card Payment</legend>
+                        <div class="payment-section card-section">
+                            <h3>
+                                <i class="fas fa-credit-card"></i>
+                                Pay with Card
+                            </h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="form-label" for="cardNumber">Card Number</label>
+                                    <input type="text" name="card_number" id="cardNumber" 
+                                           class="form-input card-input"
+                                           placeholder="1234 5678 9012 3456" 
+                                           maxlength="19" 
+                                           aria-describedby="card-help card-error"
+                                           aria-required="true"
+                                           autocomplete="cc-number"
+                                           inputmode="numeric"
+                                           pattern="[0-9\s]{13,19}"
+                                           required>
+                                    <div id="card-help" class="text-xs text-gray-500 mt-1">Enter your 16-digit card number</div>
+                                    <div id="card-error" class="sr-only" role="alert" aria-live="polite"></div>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="form-label" for="expiry">Expiry Date</label>
+                                        <input type="text" name="expiry" id="expiry" 
+                                               class="form-input"
+                                               placeholder="MM/YY" 
+                                               maxlength="5" 
+                                               aria-describedby="expiry-help expiry-error"
+                                               aria-required="true"
+                                               autocomplete="cc-exp"
+                                               inputmode="numeric"
+                                               pattern="(0[1-9]|1[0-2])\/([0-9]{2})"
+                                               required>
+                                        <p id="expiry-help" class="text-xs text-gray-500 mt-1">MM/YY format</p>
+                                        <div id="expiry-error" class="sr-only" role="alert" aria-live="polite"></div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="form-label" for="cvv">CVV</label>
+                                        <input type="text" name="cvv" id="cvv" 
+                                               class="form-input"
+                                               placeholder="123" 
+                                               maxlength="4" 
+                                               aria-describedby="cvv-help cvv-error"
+                                               aria-required="true"
+                                               autocomplete="cc-csc"
+                                               inputmode="numeric"
+                                               pattern="[0-9]{3,4}"
+                                               required>
+                                        <p id="cvv-help" class="text-xs text-gray-500 mt-1">3-4 digit security code</p>
+                                        <div id="cvv-error" class="sr-only" role="alert" aria-live="polite"></div>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="form-label" for="cardholderName">Cardholder Name</label>
+                                    <input type="text" name="cardholder_name" id="cardholderName" 
+                                           class="form-input"
+                                           placeholder="John Doe" 
+                                           aria-describedby="name-help name-error"
+                                           aria-required="true"
+                                           autocomplete="cc-name"
+                                           inputmode="text"
+                                           pattern="[a-zA-Z\s]{2,50}"
+                                           required>
+                                    <p id="name-help" class="text-xs text-gray-500 mt-1">Name as shown on card</p>
+                                    <div id="name-error" class="sr-only" role="alert" aria-live="polite"></div>
+                                </div>
+                                
+                                <div class="info-box card-info">
+                                    <i class="fas fa-lock"></i>
+                                    Your card details are encrypted and secure
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                    
+                    <!-- Net Banking Form -->
+                    <fieldset id="netbanking-form" class="payment-form">
+                        <legend class="sr-only">Net Banking Payment</legend>
+                        <div class="payment-section netbanking-section">
+                            <h3>
+                                <i class="fas fa-university"></i>
+                                Pay with Net Banking
+                            </h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="form-label" for="bank">Select Bank</label>
+                                    <select name="bank" id="bank" 
+                                            class="form-select" 
+                                            aria-describedby="bank-help bank-error"
+                                            aria-required="true"
+                                            required>
+                                        <option value="">Choose your bank</option>
+                                        <option value="sbi">State Bank of India (SBI)</option>
+                                        <option value="hdfc">HDFC Bank</option>
+                                        <option value="icici">ICICI Bank</option>
+                                        <option value="axis">Axis Bank</option>
+                                        <option value="pnb">Punjab National Bank (PNB)</option>
+                                        <option value="bob">Bank of Baroda</option>
+                                        <option value="canara">Canara Bank</option>
+                                        <option value="union">Union Bank of India</option>
+                                    </select>
+                                    <p id="bank-help" class="text-xs text-gray-500 mt-1">Select your preferred bank</p>
+                                    <div id="bank-error" class="sr-only" role="alert" aria-live="polite"></div>
+                                </div>
+                                
+                                <div class="info-box netbanking-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    You will be redirected to your bank's secure payment page
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                    
+                    <!-- Payment Button -->
+                    <div class="flex space-x-4">
+                        <button type="submit" id="payButton" class="payment-btn flex-1" disabled>
+                            <i class="fas fa-lock mr-2"></i>Select Payment Method
+                        </button>
+                        <a href="{% url 'passenger_tickets' %}" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition duration-200 font-medium text-center">
+                            <i class="fas fa-arrow-left mr-2"></i>Back
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Animation Modal -->
+<div id="successModal" class="success-animation">
+    <div class="success-content">
+        <div class="checkmark"></div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-2">Payment Successful!</h2>
+        <p class="text-gray-600 mb-4">Your booking has been confirmed</p>
+        <div class="loading-spinner"></div>
+        <p class="text-sm text-gray-500">Redirecting to confirmation...</p>
+    </div>
+</div>
+
+<script>
+// Use a different approach to avoid conflicts with base template
+function initializePaymentSystem() {
+    console.log('Payment page loaded - initializing payment system...');
+    
+    // Payment method selection
+    const paymentCards = document.querySelectorAll('.payment-method-card');
+    const paymentForms = document.querySelectorAll('.payment-form');
+    const paymentMethodInput = document.getElementById('paymentMethod');
+    const payButton = document.getElementById('payButton');
+    
+    console.log('Elements found:', {
+        paymentCards: paymentCards.length,
+        paymentForms: paymentForms.length,
+        paymentMethodInput: !!paymentMethodInput,
+        payButton: !!payButton
+    });
+    
+    // Validate that all required elements exist
+    if (!paymentMethodInput) {
+        console.error('Payment method input not found!');
+        return;
+    }
+    
+    if (!payButton) {
+        console.error('Pay button not found!');
+        return;
+    }
+    
+    paymentCards.forEach((card, index) => {
+        console.log(`Adding click listener to card ${index + 1}:`, card.dataset.method);
+        
+        // Add keyboard navigation support
+        card.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.click();
+            }
+        });
+        
+        card.addEventListener('click', function(e) {
+            console.log('Payment card clicked:', this.dataset.method);
+            e.preventDefault();
+            e.stopPropagation();
+            
+            try {
+                selectPaymentMethod(this);
+            } catch (error) {
+                console.error('Error in payment card click handler:', error);
+            }
+        });
+    });
+    
+    // Function to handle payment method selection
+    function selectPaymentMethod(selectedCard) {
+        // Remove active class from all cards
+        paymentCards.forEach(c => {
+            c.classList.remove('active');
+            c.setAttribute('aria-checked', 'false');
+        });
+        // Hide all forms
+        paymentForms.forEach(form => form.classList.remove('active'));
+        
+        // Add active class to selected card
+        selectedCard.classList.add('active');
+        selectedCard.setAttribute('aria-checked', 'true');
+        
+        // Show corresponding form
+        const method = selectedCard.dataset.method;
+        const formElement = document.getElementById(method + '-form');
+        if (formElement) {
+            formElement.classList.add('active');
+            console.log(`Showing form for method: ${method}`);
+            
+            // Focus first input in the form for accessibility
+            const firstInput = formElement.querySelector('input, select');
+            if (firstInput) {
+                setTimeout(() => firstInput.focus(), 100);
+            }
+        } else {
+            console.warn(`Form not found for method: ${method}`);
+        }
+        
+        // Set payment method value
+        paymentMethodInput.value = method;
+        console.log(`Payment method set to: ${method}`);
+        
+        // Update button text and enable it
+        const methodNames = {
+            'gpay': 'Pay with GPay',
+            'upi': 'Pay with UPI',
+            'card': 'Pay with Card',
+            'netbanking': 'Pay with Net Banking'
+        };
+        
+        if (methodNames[method]) {
+            payButton.innerHTML = `<i class="fas fa-lock mr-2"></i>Pay ₹{{ ticket.price }} with ${methodNames[method]}`;
+            payButton.disabled = false;
+            payButton.setAttribute('aria-label', `Pay ₹{{ ticket.price }} with ${methodNames[method]}`);
+            console.log(`Button updated for ${method}:`, payButton.innerHTML);
+        } else {
+            console.error(`Unknown payment method: ${method}`);
+        }
+    }
+    
+    // Form validation function
+    function validatePaymentForm(method) {
+        // Clear any previous error styling and announcements
+        document.querySelectorAll('.form-input').forEach(input => {
+            input.style.borderColor = '#e5e7eb';
+        });
+        
+        // Clear previous error announcements
+        document.querySelectorAll('[role="alert"]').forEach(alert => {
+            alert.textContent = '';
+        });
+        
+        let isValid = true;
+        let errorMessage = '';
+        let errorFieldId = '';
+        
+        if (method === 'card') {
+            const cardNumber = document.getElementById('cardNumber');
+            const expiry = document.getElementById('expiry');
+            const cvv = document.getElementById('cvv');
+            const cardholderName = document.getElementById('cardholderName');
+            
+            if (!cardNumber.value.trim()) {
+                cardNumber.style.borderColor = '#ef4444';
+                cardNumber.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please enter your card number';
+                errorFieldId = 'card-error';
+                isValid = false;
+            } else if (cardNumber.value.replace(/\s/g, '').length < 16) {
+                cardNumber.style.borderColor = '#ef4444';
+                cardNumber.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please enter a valid 16-digit card number';
+                errorFieldId = 'card-error';
+                isValid = false;
+            } else if (!expiry.value.trim()) {
+                expiry.style.borderColor = '#ef4444';
+                expiry.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please enter the expiry date';
+                errorFieldId = 'card-error';
+                isValid = false;
+            } else if (!cvv.value.trim()) {
+                cvv.style.borderColor = '#ef4444';
+                cvv.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please enter the CVV';
+                errorFieldId = 'card-error';
+                isValid = false;
+            } else if (cvv.value.length < 3) {
+                cvv.style.borderColor = '#ef4444';
+                cvv.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please enter a valid CVV';
+                errorFieldId = 'card-error';
+                isValid = false;
+            } else if (!cardholderName.value.trim()) {
+                cardholderName.style.borderColor = '#ef4444';
+                cardholderName.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please enter the cardholder name';
+                errorFieldId = 'card-error';
+                isValid = false;
+            }
+        } else if (method === 'upi') {
+            const upiId = document.getElementById('upiId');
+            if (!upiId.value.trim()) {
+                upiId.style.borderColor = '#ef4444';
+                upiId.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please enter your UPI ID';
+                errorFieldId = 'upi-error';
+                isValid = false;
+            } else if (!upiId.value.includes('@')) {
+                upiId.style.borderColor = '#ef4444';
+                upiId.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please enter a valid UPI ID (e.g., username@bank)';
+                errorFieldId = 'upi-error';
+                isValid = false;
+            }
+        } else if (method === 'netbanking') {
+            const bank = document.getElementById('bank');
+            if (!bank.value) {
+                bank.style.borderColor = '#ef4444';
+                bank.setAttribute('aria-invalid', 'true');
+                errorMessage = 'Please select your bank';
+                errorFieldId = 'bank-error';
+                isValid = false;
+            }
+        }
+        
+        if (!isValid) {
+            // Announce error to screen readers
+            const errorElement = document.getElementById(errorFieldId);
+            if (errorElement) {
+                errorElement.textContent = errorMessage;
+            }
+            
+            // Show visual error message
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg mb-4';
+            errorDiv.innerHTML = `<i class="fas fa-exclamation-triangle mr-2"></i>${errorMessage}`;
+            errorDiv.setAttribute('role', 'alert');
+            errorDiv.setAttribute('aria-live', 'polite');
+            
+            // Remove any existing error messages
+            const existingError = document.querySelector('.bg-red-50');
+            if (existingError) {
+                existingError.remove();
+            }
+            
+            // Insert error message before the form
+            const form = document.getElementById('paymentForm');
+            form.parentNode.insertBefore(errorDiv, form);
+            
+            // Scroll to top of form
+            errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Remove error message after 5 seconds
+            setTimeout(() => {
+                if (errorDiv.parentNode) {
+                    errorDiv.remove();
+                }
+                // Clear error announcements
+                document.querySelectorAll('[role="alert"]').forEach(alert => {
+                    alert.textContent = '';
+                });
+            }, 5000);
+        }
+        
+        return isValid;
+    }
+    
+    // Form submission
+    const paymentForm = document.getElementById('paymentForm');
+    if (paymentForm) {
+        console.log('Payment form found, adding submit listener');
+        
+        paymentForm.addEventListener('submit', function(e) {
+            console.log('Form submission started');
+            const selectedMethod = paymentMethodInput.value;
+            console.log('Selected payment method:', selectedMethod);
+            
+            // Check if a payment method is selected
+            if (!selectedMethod) {
+                console.error('No payment method selected!');
+                e.preventDefault();
+                
+                // Show error message
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg mb-4';
+                errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle mr-2"></i>Please select a payment method first';
+                
+                const existingError = document.querySelector('.bg-red-50');
+                if (existingError) {
+                    existingError.remove();
+                }
+                
+                paymentForm.parentNode.insertBefore(errorDiv, paymentForm);
+                errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
+                setTimeout(() => {
+                    if (errorDiv.parentNode) {
+                        errorDiv.remove();
+                    }
+                }, 5000);
+                
+                return false;
+            }
+            
+            // Validate the form based on selected payment method
+            if (!validatePaymentForm(selectedMethod)) {
+                console.log('Form validation failed');
+                e.preventDefault();
+                return false;
+            }
+            
+            console.log('Form validation passed, submitting...');
+            
+            // Show loading state
+            try {
+                payButton.disabled = true;
+                payButton.classList.add('loading');
+                payButton.innerHTML = '<span class="spinner"></span>Processing...';
+                payButton.setAttribute('aria-label', 'Processing payment, please wait');
+                console.log('Button updated to loading state');
+            } catch (error) {
+                console.error('Error updating button state:', error);
+            }
+            
+            // Allow normal form submission to proceed
+            // The form will submit to the backend and the success will be handled there
+        });
+    } else {
+        console.error('Payment form not found!');
+    }
+    
+    console.log('Setting up input event handlers...');
+    
+    // Card number formatting
+    const cardNumberInput = document.getElementById('cardNumber');
+    if (cardNumberInput) {
+        console.log('Card number input found, adding formatter');
+        cardNumberInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\s/g, '');
+            let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+            e.target.value = formattedValue;
+        });
+    } else {
+        console.log('Card number input not found (expected for card payment)');
+    }
+    
+    // Expiry date formatting
+    const expiryInput = document.getElementById('expiry');
+    if (expiryInput) {
+        console.log('Expiry input found, adding formatter');
+        expiryInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length >= 2) {
+                value = value.slice(0, 2) + '/' + value.slice(2, 4);
+            }
+            e.target.value = value;
+        });
+    } else {
+        console.log('Expiry input not found (expected for card payment)');
+    }
+    
+    // CVV validation (numbers only)
+    const cvvInput = document.getElementById('cvv');
+    if (cvvInput) {
+        console.log('CVV input found, adding validator');
+        cvvInput.addEventListener('input', function(e) {
+            e.target.value = e.target.value.replace(/\D/g, '');
+        });
+    } else {
+        console.log('CVV input not found (expected for card payment)');
+    }
+    
+    // UPI ID validation
+    const upiIdInput = document.getElementById('upiId');
+    if (upiIdInput) {
+        console.log('UPI ID input found, adding validator');
+        upiIdInput.addEventListener('input', function(e) {
+            // Clear error styling when user starts typing
+            if (e.target.value.trim()) {
+                e.target.style.borderColor = '#e5e7eb';
+            }
+        });
+    } else {
+        console.log('UPI ID input not found (expected for UPI payment)');
+    }
+    
+    // Bank selection validation
+    const bankSelect = document.getElementById('bank');
+    if (bankSelect) {
+        console.log('Bank select found, adding validator');
+        bankSelect.addEventListener('change', function(e) {
+            // Clear error styling when user makes selection
+            if (e.target.value) {
+                e.target.style.borderColor = '#e5e7eb';
+            }
+        });
+    } else {
+        console.log('Bank select not found (expected for net banking payment)');
+    }
+    
+    // Clear error styling on input for all payment methods
+    document.querySelectorAll('.form-input').forEach(input => {
+        input.addEventListener('focus', function() {
+            this.style.borderColor = '#0d9488';
+        });
+        
+        input.addEventListener('blur', function() {
+            if (!this.value.trim()) {
+                this.style.borderColor = '#e5e7eb';
+            }
+        });
+        
+        input.addEventListener('input', function() {
+            if (this.value.trim()) {
+                this.style.borderColor = '#e5e7eb';
+            }
+        });
+    });
+    
+    console.log('Payment system initialization complete!');
+}
+
+// Initialize the payment system when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializePaymentSystem);
+} else {
+    initializePaymentSystem();
+}
+</script>
+{% endblock %}

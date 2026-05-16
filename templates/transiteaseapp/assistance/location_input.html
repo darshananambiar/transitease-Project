@@ -1,0 +1,308 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Location Input - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+    #map {
+        height: 384px;
+        width: 100%;
+        border-radius: 0.5rem;
+    }
+    .bus-card {
+        transition: all 0.2s ease;
+    }
+    .bus-card:hover {
+        background-color: #f9fafb;
+    }
+    .bus-card.selected {
+        background-color: #eff6ff;
+        border-color: #14b8a6;
+    }
+</style>
+
+<!-- Google Maps API -->
+<script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key|default:'' }}&libraries=marker&callback=initMap" async defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto p-6">
+    <!-- Header -->
+    <div class="text-center mb-8">
+        <h1 class="text-2xl font-bold text-gray-900 mb-2">Bus Location Input</h1>
+        <p class="text-gray-600">Select a bus and update its location</p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Left Column: Bus Selection & Location Input -->
+        <div class="space-y-6">
+            
+            <!-- Bus Selection -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-lg font-semibold mb-4">Select Bus</h2>
+                <div class="grid grid-cols-1 gap-3">
+                    {% for bus in buses %}
+                    <div class="bus-card border rounded-lg p-4 cursor-pointer hover:bg-gray-50 transition" 
+                         data-bus-id="{{ bus.id }}" data-bus-number="{{ bus.bus_number }}">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="font-medium">{{ bus.bus_number }}</div>
+                                <div class="text-sm text-gray-600">{{ bus.license_plate }}</div>
+                            </div>
+                            <span class="px-2 py-1 text-xs rounded-full 
+                                {% if bus.status == 'active' %}bg-green-100 text-green-800
+                                {% elif bus.status == 'maintenance' %}bg-yellow-100 text-yellow-800
+                                {% else %}bg-red-100 text-red-800{% endif %}">
+                                {{ bus.status|title }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Location Input -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-lg font-semibold mb-4">Location Coordinates</h2>
+                
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
+                            <input type="number" id="manualLat" step="0.000001" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500" 
+                                   placeholder="11.2588">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
+                            <input type="number" id="manualLng" step="0.000001" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500" 
+                                   placeholder="75.7804">
+                        </div>
+                    </div>
+                    
+                    <button type="button" id="updateLocationBtn" 
+                            class="w-full bg-teal-600 hover:bg-teal-700 text-white font-medium py-2 px-4 rounded-md transition">
+                        <i class="fas fa-location-dot mr-2"></i>Update Location
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Map -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-lg font-semibold mb-4">Map View</h2>
+            <div id="map" class="h-96 bg-gray-100 rounded-lg flex items-center justify-center">
+                <div class="text-center text-gray-500">
+                    <i class="fas fa-map-marked-alt text-4xl mb-2"></i>
+                    <p>Map will display here</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let map;
+let selectedBusId = null;
+
+// Initialize map
+function initMap() {
+    const mapElement = document.getElementById('map');
+    
+    // Simple fallback if Google Maps not available
+    if (typeof google === 'undefined' || !google.maps) {
+        mapElement.innerHTML = `
+            <div class="text-center text-gray-500 p-8">
+                <i class="fas fa-map-marked-alt text-4xl mb-2"></i>
+                <p>Map not available</p>
+                <p class="text-sm">Enter coordinates manually</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Initialize Google Maps
+    map = new google.maps.Map(mapElement, {
+        zoom: 13,
+        center: { lat: 11.2588, lng: 75.7804 }
+    });
+}
+
+// Update bus location
+function updateBusLocation() {
+    if (!selectedBusId) {
+        alert('Please select a bus first');
+        return;
+    }
+    
+    const lat = document.getElementById('manualLat').value;
+    const lng = document.getElementById('manualLng').value;
+    
+    if (!lat || !lng) {
+        alert('Please enter latitude and longitude');
+        return;
+    }
+    
+    const updateBtn = document.getElementById('updateLocationBtn');
+    updateBtn.disabled = true;
+    updateBtn.textContent = 'Updating...';
+    
+    const requestData = {
+        latitude: parseFloat(lat),
+        longitude: parseFloat(lng),
+        speed: 0,
+        heading: 0,
+        accuracy: 5,
+        passengers_count: 0,
+        is_delayed: false,
+        delay_minutes: 0
+    };
+    
+    console.log('Sending request to:', `/api/bus-location/${selectedBusId}/update/`);
+    console.log('Request data:', requestData);
+    console.log('Request body JSON:', JSON.stringify(requestData));
+    
+    fetch(`/api/bus-location/${selectedBusId}/update/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(requestData)
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        console.log('Response headers:', response.headers);
+        
+        if (!response.ok) {
+            // If response is not OK, try to get error details
+            return response.text().then(text => {
+                console.error('Server response:', text);
+                throw new Error(`Server error: ${response.status} - ${text.substring(0, 100)}`);
+            });
+        }
+        
+        return response.json();
+    })
+    .then(data => {
+        console.log('Received data:', data);
+        if (data.success) {
+            alert('Location updated successfully!');
+            updateMap(lat, lng);
+        } else {
+            alert('Failed to update location: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating location: ' + error.message);
+    })
+    .finally(() => {
+        updateBtn.disabled = false;
+        updateBtn.innerHTML = '<i class="fas fa-location-dot mr-2"></i>Update Location';
+    });
+}
+
+// Update map with new coordinates
+function updateMap(lat, lng) {
+    if (typeof google !== 'undefined' && google.maps && map) {
+        const position = { lat: parseFloat(lat), lng: parseFloat(lng) };
+        map.setCenter(position);
+        
+        // Use modern AdvancedMarkerElement if available, fallback to Marker
+        if (window.google && google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+            // Modern marker implementation
+            const markerContent = document.createElement('div');
+            markerContent.innerHTML = `
+                <div style="
+                    background: #14b8a6;
+                    border: 2px solid #0d9488;
+                    border-radius: 50%;
+                    width: 30px;
+                    height: 30px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: white;
+                    font-weight: bold;
+                    font-size: 10px;
+                    font-family: Arial, sans-serif;
+                ">🚌</div>
+            `;
+            
+            new google.maps.marker.AdvancedMarkerElement({
+                position: position,
+                map: map,
+                title: 'Bus Location',
+                content: markerContent
+            });
+        } else {
+            // Fallback to deprecated Marker
+            console.warn('AdvancedMarkerElement not available, using deprecated Marker');
+            new google.maps.Marker({
+                position: position,
+                map: map,
+                title: 'Bus Location'
+            });
+        }
+    }
+}
+
+// Get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Event listeners
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+    
+    // Bus selection
+    document.querySelectorAll('.bus-card').forEach(card => {
+        card.addEventListener('click', function() {
+            document.querySelectorAll('.bus-card').forEach(c => c.classList.remove('selected'));
+            this.classList.add('selected');
+            selectedBusId = this.dataset.busId;
+            localStorage.setItem('selectedBusId', selectedBusId);
+            connectWebSocket(selectedBusId);
+        });
+    });
+    
+    // Update location button
+    document.getElementById('updateLocationBtn').addEventListener('click', updateBusLocation);
+    
+    // Auto-update map when coordinates change
+    document.getElementById('manualLat').addEventListener('input', function() {
+        const lat = this.value;
+        const lng = document.getElementById('manualLng').value;
+        if (lat && lng) {
+            updateMap(lat, lng);
+        }
+    });
+    
+    document.getElementById('manualLng').addEventListener('input', function() {
+        const lat = document.getElementById('manualLat').value;
+        const lng = this.value;
+        if (lat && lng) {
+            updateMap(lat, lng);
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,483 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Feedback Management - TransitEase Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 2rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="feedback" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">⭐</text></pattern></defs><rect width="100" height="100" fill="url(%23feedback)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.stat-card {
+    background: rgba(37, 99, 235, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    background: rgba(37, 99, 235, 0.15);
+    transform: translateY(-2px);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.filter-section {
+    background: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    border-top: 4px solid #0d9488;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-label {
+    font-weight: 600;
+    color: #0d9488;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.filter-input {
+    padding: 0.75rem;
+    border: 2px solid #0f766e;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+}
+
+.filter-input:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.btn-filter {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-filter:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.feedback-table {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.feedback-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.feedback-table th {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.feedback-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #0f766e;
+    vertical-align: middle;
+}
+
+.feedback-table tr:hover {
+    background: #dbeafe;
+}
+
+.rating-stars {
+    color: #0d9488;
+    font-size: 1rem;
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-new {
+    background: #dbeafe;
+    color: #115e59;
+}
+
+.status-reviewed {
+    background: #dbeafe;
+    color: #115e59;
+}
+
+.status-responded {
+    background: #dbeafe;
+    color: #115e59;
+}
+
+.status-resolved {
+    background: #0f766e;
+    color: #0d9488;
+}
+
+.priority-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.priority-urgent {
+    background: #dbeafe;
+    color: #115e59;
+}
+
+.priority-high {
+    background: #dbeafe;
+    color: #115e59;
+}
+
+.priority-medium {
+    background: #dbeafe;
+    color: #115e59;
+}
+
+.priority-low {
+    background: #0f766e;
+    color: #0d9488;
+}
+
+.btn-action {
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-view {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+}
+
+.btn-view:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.btn-respond {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+}
+
+.btn-respond:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 2rem;
+}
+
+.pagination a {
+    padding: 0.5rem 1rem;
+    border: 2px solid #0f766e;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    color: #0d9488;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.pagination a:hover {
+    border-color: #0d9488;
+    color: #0d9488;
+}
+
+.pagination .current {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    border-color: #0d9488;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #6b7280;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    color: #d1d5db;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .feedback-table {
+        overflow-x: auto;
+    }
+    
+    .feedback-table table {
+        min-width: 600px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+    <div class="hero-section">
+        <div class="hero-content">
+            <h1 class="text-3xl font-bold mb-2">Feedback Management</h1>
+            <p class="text-lg opacity-90">Monitor and respond to passenger feedback</p>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">{{ total_feedback }}</div>
+                    <div class="stat-label">Total Feedback</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ new_feedback }}</div>
+                    <div class="stat-label">New Feedback</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">{{ avg_rating }}/5</div>
+                    <div class="stat-label">Average Rating</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-section">
+        <form method="get" class="filter-grid">
+            <div class="filter-group">
+                <label class="filter-label">Status</label>
+                <select name="status" class="filter-input">
+                    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
+                    <option value="new" {% if status_filter == 'new' %}selected{% endif %}>New</option>
+                    <option value="reviewed" {% if status_filter == 'reviewed' %}selected{% endif %}>Reviewed</option>
+                    <option value="responded" {% if status_filter == 'responded' %}selected{% endif %}>Responded</option>
+                    <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label class="filter-label">Rating</label>
+                <select name="rating" class="filter-input">
+                    <option value="all" {% if rating_filter == 'all' %}selected{% endif %}>All Ratings</option>
+                    <option value="5" {% if rating_filter == '5' %}selected{% endif %}>5 Stars</option>
+                    <option value="4" {% if rating_filter == '4' %}selected{% endif %}>4 Stars</option>
+                    <option value="3" {% if rating_filter == '3' %}selected{% endif %}>3 Stars</option>
+                    <option value="2" {% if rating_filter == '2' %}selected{% endif %}>2 Stars</option>
+                    <option value="1" {% if rating_filter == '1' %}selected{% endif %}>1 Star</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label class="filter-label">Priority</label>
+                <select name="priority" class="filter-input">
+                    <option value="all" {% if priority_filter == 'all' %}selected{% endif %}>All Priorities</option>
+                    <option value="urgent" {% if priority_filter == 'urgent' %}selected{% endif %}>Urgent</option>
+                    <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+                    <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+                    <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label class="filter-label">Search</label>
+                <input type="text" name="search" class="filter-input" placeholder="Search feedback..." value="{{ search_query }}">
+            </div>
+            
+            <button type="submit" class="btn-filter">
+                <i class="fas fa-filter mr-2"></i>Apply Filters
+            </button>
+        </form>
+    </div>
+
+    {% if feedbacks %}
+        <div class="feedback-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Passenger</th>
+                        <th>Rating</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Comments</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for feedback in feedbacks %}
+                    <tr>
+                        <td>
+                            <div class="text-sm">
+                                <div class="font-medium">{{ feedback.created_at|date:"M d, Y" }}</div>
+                                <div class="text-gray-500">{{ feedback.created_at|time:"g:i A" }}</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="font-medium">{{ feedback.user.get_full_name|default:feedback.user.username }}</div>
+                            <div class="text-sm text-gray-500">{{ feedback.user.username }}</div>
+                        </td>
+                        <td>
+                            <div class="rating-stars">
+                                {% for i in ''|center:feedback.rating %}⭐{% endfor %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="priority-badge priority-{{ feedback.priority }}">
+                                {{ feedback.get_priority_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ feedback.status }}">
+                                {{ feedback.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="max-w-xs truncate">
+                                {% if feedback.comments %}
+                                    {{ feedback.comments|truncatechars:50 }}
+                                {% else %}
+                                    <span class="text-gray-400">No comments</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="flex gap-2">
+                                <a href="{% url 'admin_feedback_detail' feedback.feedback_id %}" class="btn-action btn-view">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                                {% if not feedback.admin_response %}
+                                    <a href="{% url 'admin_feedback_respond' feedback.feedback_id %}" class="btn-action btn-respond">
+                                        <i class="fas fa-reply"></i> Respond
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if feedbacks.has_other_pages %}
+            <div class="pagination">
+                {% if feedbacks.has_previous %}
+                    <a href="?page={{ feedbacks.previous_page_number }}&status={{ status_filter }}&rating={{ rating_filter }}&priority={{ priority_filter }}&search={{ search_query }}">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </a>
+                {% endif %}
+                
+                <span class="current">
+                    Page {{ feedbacks.number }} of {{ feedbacks.paginator.num_pages }}
+                </span>
+                
+                {% if feedbacks.has_next %}
+                    <a href="?page={{ feedbacks.next_page_number }}&status={{ status_filter }}&rating={{ rating_filter }}&priority={{ priority_filter }}&search={{ search_query }}">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-comment-slash"></i>
+            <h3 class="text-xl font-semibold mb-2">No Feedback Found</h3>
+            <p>No feedback matches your current filters.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

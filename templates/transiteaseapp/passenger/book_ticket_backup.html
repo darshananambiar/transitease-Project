@@ -1,0 +1,897 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block extra_css %}
+<style>
+.stop-selection {
+    transition: all 0.3s ease;
+}
+.stop-selection:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.stop-selected {
+    border-color: #4f46e5 !important;
+    background-color: #eef2ff !important;
+}
+.stop-invalid {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.fare-display {
+    transition: all 0.3s ease;
+}
+.route-visual {
+    position: relative;
+    background: linear-gradient(to right, #f3f4f6, #e5e7eb);
+    border-radius: 1rem;
+    padding: 2rem;
+}
+.stop-point {
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.stop-point:hover {
+    transform: scale(1.1);
+}
+.stop-point.from-stop {
+    background-color: #10b981;
+}
+.stop-point.to-stop {
+    background-color: #ef4444;
+}
+.stop-point.selected {
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.3);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedFromStop = null;
+let selectedToStop = null;
+let currentPrice = 0;
+
+function updateFareDetails() {
+    const ticketTypeSelect = document.getElementById('ticket_type');
+    const fareDetailsDiv = document.getElementById('fare-details');
+    const selectedOption = ticketTypeSelect.options[ticketTypeSelect.selectedIndex];
+    
+    if (selectedOption.value) {
+        // Get data attributes
+        const price = selectedOption.getAttribute('data-price');
+        const name = selectedOption.getAttribute('data-name');
+        const validity = selectedOption.getAttribute('data-validity');
+        const description = selectedOption.getAttribute('data-description');
+        
+        // Update fare details display
+        document.getElementById('selected-ticket-type').textContent = name;
+        document.getElementById('base-fare').textContent = '₹' + price;
+        document.getElementById('ticket-validity').textContent = validity === 'N/A' ? 'Single Journey' : validity + ' days';
+        
+        // Calculate dynamic price if stops are selected
+        if (selectedFromStop && selectedToStop) {
+            calculateDynamicPrice();
+        } else {
+            document.getElementById('total-amount').textContent = '₹' + price;
+        }
+        
+        // Show fare details
+        fareDetailsDiv.classList.remove('hidden');
+        
+        // Add animation effect
+        fareDetailsDiv.style.opacity = '0';
+        setTimeout(() => {
+            fareDetailsDiv.style.opacity = '1';
+            fareDetailsDiv.style.transition = 'opacity 0.3s ease-in-out';
+        }, 10);
+    } else {
+        // Hide fare details when no selection
+        fareDetailsDiv.classList.add('hidden');
+    }
+}
+
+function selectStop(stopId, stopType) {
+    const stopElement = document.getElementById(`stop-${stopId}`);
+    const stopData = JSON.parse(stopElement.getAttribute('data-stop'));
+    
+    // Clear previous selection
+    document.querySelectorAll('.stop-selected').forEach(el => {
+        el.classList.remove('stop-selected');
+    });
+    
+    if (stopType === 'from') {
+        selectedFromStop = stopData;
+        document.getElementById('from_stop').value = stopId;
+        
+        // Mark as selected
+        stopElement.classList.add('stop-selected');
+        document.getElementById('selected-from-stop').textContent = stopData.name;
+        
+        // Update to stop options (only stops after from stop)
+        updateToStopOptions();
+        
+    } else if (stopType === 'to') {
+        selectedToStop = stopData;
+        document.getElementById('to_stop').value = stopId;
+        
+        // Mark as selected
+        stopElement.classList.add('stop-selected');
+        document.getElementById('selected-to-stop').textContent = stopData.name;
+    }
+    
+    // Calculate dynamic price if both stops are selected
+    if (selectedFromStop && selectedToStop) {
+        calculateDynamicPrice();
+    }
+    
+    // Update visual route
+    updateRouteVisual();
+}
+
+function updateToStopOptions() {
+    const toStopSelect = document.getElementById('to_stop');
+    const fromStopOrder = selectedFromStop.stop_order;
+    
+    // Clear and repopulate to stop options
+    toStopSelect.innerHTML = '<option value="">Select destination stop</option>';
+    
+    document.querySelectorAll('[data-stop]').forEach(el => {
+        const stopData = JSON.parse(el.getAttribute('data-stop'));
+        if (stopData.stop_order > fromStopOrder) {
+            const option = document.createElement('option');
+            option.value = stopData.id;
+            option.textContent = stopData.name;
+            toStopSelect.appendChild(option);
+        } else if (stopData.stop_order <= fromStopOrder) {
+            // Disable invalid stops
+            el.classList.add('stop-invalid');
+        }
+    });
+}
+
+function calculateDynamicPrice() {
+    if (!selectedFromStop || !selectedToStop) return;
+    
+    const scheduleId = document.getElementById('schedule').value;
+    const url = `/api/get-stop-pricing/?from_stop=${selectedFromStop.id}&to_stop=${selectedToStop.id}`;
+    
+    if (scheduleId) {
+        url += `&schedule=${scheduleId}`;
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.price) {
+                currentPrice = data.price;
+                document.getElementById('total-amount').textContent = '₹' + data.price.toFixed(2);
+                document.getElementById('distance-info').textContent = `Distance: ${data.distance_km.toFixed(1)} km`;
+                document.getElementById('distance-info').classList.remove('hidden');
+            }
+        })
+        .catch(error => {
+            console.error('Error calculating price:', error);
+        });
+}
+
+function updateRouteVisual() {
+    const routeVisual = document.getElementById('route-visual');
+    const stops = routeVisual.querySelectorAll('.stop-point');
+    
+    stops.forEach(stop => {
+        const stopData = JSON.parse(stop.getAttribute('data-stop'));
+        stop.classList.remove('from-stop', 'to-stop', 'selected');
+        
+        if (selectedFromStop && stopData.id === selectedFromStop.id) {
+            stop.classList.add('from-stop', 'selected');
+        } else if (selectedToStop && stopData.id === selectedToStop.id) {
+            stop.classList.add('to-stop', 'selected');
+        }
+    });
+}
+
+function onScheduleChange() {
+    // Recalculate price when schedule changes
+    if (selectedFromStop && selectedToStop) {
+        calculateDynamicPrice();
+    }
+    updateScheduleDetails();
+}
+
+function updateScheduleDetails() {
+    const scheduleSelect = document.getElementById('schedule');
+    const selectedOption = scheduleSelect.options[scheduleSelect.selectedIndex];
+    
+    if (!selectedOption.value) {
+        document.getElementById('scheduleDetails').classList.add('hidden');
+        document.getElementById('stopTimingInfo').classList.add('hidden');
+        return;
+    }
+    
+    // Get schedule data from data attributes
+    const departureTime = selectedOption.getAttribute('data-departure');
+    const arrivalTime = selectedOption.getAttribute('data-arrival');
+    const busNumber = selectedOption.getAttribute('data-bus-number');
+    const fareType = selectedOption.getAttribute('data-fare-type');
+    
+    // Update schedule details display
+    document.getElementById('scheduleBusInfo').innerHTML = `
+        Bus ${busNumber} ${fareType !== 'standard' ? `(${fareType === 'premium' ? 'Premium' : 'Economy'})` : ''}
+    `;
+    
+    // Calculate and display journey duration
+    const departure = new Date(departureTime);
+    const arrival = new Date(arrivalTime);
+    const duration = arrival - departure;
+    const hours = Math.floor(duration / (1000 * 60 * 60));
+    const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
+    
+    document.getElementById('journeyDuration').textContent = 
+        hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+    
+    document.getElementById('scheduleDetails').classList.remove('hidden');
+    
+    // Update stop timing if stops are selected
+    if (selectedFromStop && selectedToStop) {
+        updateStopTiming(departure, arrival);
+    }
+    
+    // Update booking summary with overall journey info if no stops selected
+    if (!selectedFromStop || !selectedToStop) {
+        const formatTime = (date) => {
+            return date.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: true 
+            });
+        };
+        
+        document.getElementById('summary-boarding-time').textContent = formatTime(departure);
+        document.getElementById('summary-alighting-time').textContent = formatTime(arrival);
+        document.getElementById('summary-duration').textContent = 
+            hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+        
+        // Only show if fare details are visible
+        if (!document.getElementById('fare-details').classList.contains('hidden')) {
+            document.getElementById('bookingTimeInfo').classList.remove('hidden');
+        }
+    }
+}
+
+function updateStopTiming(departureTime, arrivalTime) {
+    if (!selectedFromStop || !selectedToStop || !departureTime || !arrivalTime) {
+        document.getElementById('stopTimingInfo').classList.add('hidden');
+        document.getElementById('bookingTimeInfo').classList.add('hidden');
+        return;
+    }
+    
+    const departure = new Date(departureTime);
+    const arrival = new Date(arrivalTime);
+    
+    // Calculate stop positions along the route
+    const totalStops = parseInt('{{ stops|length|default:"0" }}');
+    const fromStopOrder = selectedFromStop.stop_order;
+    const toStopOrder = selectedToStop.stop_order;
+    
+    // Calculate proportion of journey
+    const journeyProportion = (toStopOrder - fromStopOrder) / (totalStops - 1);
+    const boardingProportion = (fromStopOrder - 1) / (totalStops - 1);
+    
+    // Calculate times
+    const totalDuration = arrival - departure;
+    const boardingTime = new Date(departure.getTime() + (totalDuration * boardingProportion));
+    const alightingTime = new Date(departure.getTime() + (totalDuration * (boardingProportion + journeyProportion)));
+    
+    // Format times for display
+    const formatTime = (date) => {
+        return date.toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit',
+            hour12: true 
+        });
+    };
+    
+    // Update stop timing section
+    document.getElementById('boardingTime').textContent = formatTime(boardingTime);
+    document.getElementById('alightingTime').textContent = formatTime(alightingTime);
+    document.getElementById('stopTimingInfo').classList.remove('hidden');
+    
+    // Update booking summary
+    document.getElementById('summary-boarding-time').textContent = formatTime(boardingTime);
+    document.getElementById('summary-alighting-time').textContent = formatTime(alightingTime);
+    
+    // Calculate journey duration for selected stops
+    const selectedDuration = alightingTime - boardingTime;
+    const hours = Math.floor(selectedDuration / (1000 * 60 * 60));
+    const minutes = Math.floor((selectedDuration % (1000 * 60 * 60)) / (1000 * 60));
+    document.getElementById('summary-duration').textContent = 
+        hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+    
+    document.getElementById('bookingTimeInfo').classList.remove('hidden');
+}
+
+function selectStop(stopId, stopType) {
+    const stopElement = document.getElementById(`stop-${stopId}`);
+    const stopData = JSON.parse(stopElement.getAttribute('data-stop'));
+    
+    // Clear previous selection
+    document.querySelectorAll('.stop-selected').forEach(el => {
+        el.classList.remove('stop-selected');
+    });
+    
+    if (stopType === 'from') {
+        selectedFromStop = stopData;
+        document.getElementById('from_stop').value = stopId;
+        
+        // Mark as selected
+        stopElement.classList.add('stop-selected');
+        document.getElementById('selected-from-stop').textContent = stopData.name;
+        
+        // Update to stop options (only stops after from stop)
+        updateToStopOptions();
+        
+    } else if (stopType === 'to') {
+        selectedToStop = stopData;
+        document.getElementById('to_stop').value = stopId;
+        
+        // Mark as selected
+        stopElement.classList.add('stop-selected');
+        document.getElementById('selected-to-stop').textContent = stopData.name;
+    }
+    
+    // Calculate dynamic price if both stops are selected
+    if (selectedFromStop && selectedToStop) {
+        calculateDynamicPrice();
+    }
+    
+    // Update visual route
+    updateRouteVisual();
+    
+    // Update stop timing if schedule is selected
+    const scheduleSelect = document.getElementById('schedule');
+    const selectedOption = scheduleSelect.options[scheduleSelect.selectedIndex];
+    if (selectedOption.value) {
+        const departureTime = selectedOption.getAttribute('data-departure');
+        const arrivalTime = selectedOption.getAttribute('data-arrival');
+        updateStopTiming(departureTime, arrivalTime);
+    }
+}
+
+function onScheduleChange() {
+    // Recalculate price when schedule changes
+    if (selectedFromStop && selectedToStop) {
+        calculateDynamicPrice();
+    }
+    updateScheduleDetails();
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Update fare details if ticket type is pre-selected
+    updateFareDetails();
+    
+    // Add event listener for schedule change
+    const scheduleSelect = document.getElementById('schedule');
+    if (scheduleSelect) {
+        scheduleSelect.addEventListener('change', onScheduleChange);
+    }
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-ticket-alt mr-3 text-indigo-600"></i>Book Ticket
+        </h1>
+        <p class="text-gray-600 mt-2">Select your stops and book your journey</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Route Information -->
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-4">
+                    <i class="fas fa-route mr-2 text-indigo-500"></i>{{ route.name }}
+                </h2>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="text-center p-3 bg-gray-50 rounded-lg">
+                        <i class="fas fa-map-marker-alt text-red-500 text-xl mb-2"></i>
+                        <p class="text-sm text-gray-600">From</p>
+                        <p class="font-semibold">{{ route.start_point }}</p>
+                    </div>
+                    <div class="text-center p-3 bg-gray-50 rounded-lg">
+                        <i class="fas fa-map-marker-alt text-green-500 text-xl mb-2"></i>
+                        <p class="text-sm text-gray-600">To</p>
+                        <p class="font-semibold">{{ route.end_point }}</p>
+                    </div>
+                    <div class="text-center p-3 bg-gray-50 rounded-lg">
+                        <i class="fas fa-road text-teal-500 text-xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Distance</p>
+                        <p class="font-semibold">{{ route.distance }} km</p>
+                    </div>
+                    <div class="text-center p-3 bg-gray-50 rounded-lg">
+                        <i class="fas fa-clock text-purple-500 text-xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Duration</p>
+                        <p class="font-semibold">{{ route.estimated_time }} min</p>
+                    </div>
+                </div>
+
+                <!-- Visual Route -->
+                <div class="route-visual mb-6" id="route-visual">
+                    <div class="flex justify-between items-center relative">
+                        {% for stop in stops %}
+                        <div class="stop-point w-12 h-12 bg-gray-400 rounded-full flex items-center justify-center text-white font-bold cursor-pointer hover:bg-indigo-500 transition-colors"
+                             id="stop-{{ stop.id }}"
+                             data-stop='{"id": "{{ stop.id }}", "name": "{{ stop.name }}", "stop_order": {{ stop.stop_order }}}'
+                             onclick="selectStop('{{ stop.id }}', 'from')">
+                            {{ stop.stop_order }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Stop Selection Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-marker-alt mr-2 text-red-500"></i>Boarding Stop
+                        </label>
+                        <select name="from_stop" id="from_stop" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                onchange="selectStop(this.value, 'from')">
+                            <option value="">Select boarding stop</option>
+                            {% for stop in stops %}
+                            <option value="{{ stop.id }}">{{ stop.name }} (Stop {{ stop.stop_order }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-marker-alt mr-2 text-green-500"></i>Destination Stop
+                        </label>
+                        <select name="to_stop" id="to_stop" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                onchange="selectStop(this.value, 'to')">
+                            <option value="">Select destination stop</option>
+                            {% for stop in stops %}
+                            <option value="{{ stop.id }}">{{ stop.name }} (Stop {{ stop.stop_order }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Form -->
+            <form method="post" class="space-y-6">
+                {% csrf_token %}
+                
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-calendar-alt mr-2 text-indigo-500"></i>Journey Details
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Journey Date</label>
+                            <input type="date" name="journey_date" required 
+                                   min="{{ today|date:'Y-m-d' }}"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Schedule</label>
+                            <select name="schedule" id="schedule" 
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    onchange="updateScheduleDetails()">
+                                <option value="">Select schedule (optional)</option>
+                                {% for schedule in schedules %}
+                                <option value="{{ schedule.id }}" 
+                                        data-departure="{{ schedule.departure_time|date:'Y-m-d H:i' }}"
+                                        data-arrival="{{ schedule.arrival_time|date:'Y-m-d H:i' }}"
+                                        data-bus-number="{{ schedule.bus.bus_number }}"
+                                        data-fare-type="{{ schedule.bus.fare_type }}">
+                                    {{ schedule.bus.bus_number }} - {{ schedule.departure_time|date:"H:i" }}
+                                    {% if schedule.bus.fare_type != 'standard' %}({{ schedule.bus.get_fare_type_display }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Schedule Details Display -->
+                    <div id="scheduleDetails" class="hidden mt-4 p-4 bg-teal-50 rounded-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-semibold text-teal-900">Schedule Details</h4>
+                                <div class="text-sm text-teal-700 mt-1">
+                                    <span id="scheduleBusInfo">--</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm text-teal-600">Journey Time</div>
+                                <div class="font-semibold text-teal-900" id="journeyDuration">--</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stop Timing Information -->
+                    <div id="stopTimingInfo" class="hidden mt-4 p-4 bg-green-50 rounded-lg">
+                        <h4 class="font-semibold text-green-900 mb-3">Stop Timing</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-map-marker-alt text-red-500 mr-3"></i>
+                                <div>
+                                    <div class="text-sm text-green-600">Boarding Time</div>
+                                    <div class="font-semibold text-green-900" id="boardingTime">--</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-map-marker-alt text-green-500 mr-3"></i>
+                                <div>
+                                    <div class="text-sm text-green-600">Alighting Time</div>
+                                    <div class="font-semibold text-green-900" id="alightingTime">--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-ticket-alt mr-2 text-indigo-500"></i>Ticket Type
+                    </h3>
+                    
+                    <div class="space-y-3">
+                        {% for ticket_type in ticket_types %}
+                        <label class="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                            <input type="radio" name="ticket_type" value="{{ ticket_type.id }}" required
+                                   data-price="{{ ticket_type.price }}" data-name="{{ ticket_type.name }}"
+                                   data-validity="{{ ticket_type.validity_days|default:'N/A' }}"
+                                   data-description="{{ ticket_type.description }}"
+                                   onchange="updateFareDetails()"
+                                   class="mr-3">
+                            <div class="flex-1">
+                                <div class="font-medium">{{ ticket_type.name }}</div>
+                                <div class="text-sm text-gray-600">{{ ticket_type.description }}</div>
+                                {% if ticket_type.validity_days %}
+                                <div class="text-xs text-indigo-600">Valid for {{ ticket_type.validity_days }} days</div>
+                                {% endif %}
+                            </div>
+                            <div class="text-lg font-bold text-indigo-600">₹{{ ticket_type.price }}</div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Fare Details -->
+                <div id="fare-details" class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl shadow-lg p-6 text-white hidden">
+                    <h3 class="text-lg font-semibold mb-4">Booking Summary</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-indigo-100 text-sm">Selected Route</p>
+                            <p class="font-semibold">
+                                <span id="selected-from-stop">--</span> to <span id="selected-to-stop">--</span>
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-indigo-100 text-sm">Ticket Type</p>
+                            <p class="font-semibold" id="selected-ticket-type">--</p>
+                        </div>
+                        <div>
+                            <p class="text-indigo-100 text-sm">Base Fare</p>
+                            <p class="font-semibold" id="base-fare">₹0</p>
+                        </div>
+                        <div>
+                            <p class="text-indigo-100 text-sm">Total Amount</p>
+                            <p class="text-2xl font-bold" id="total-amount">₹0</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Time Information -->
+                    <div id="bookingTimeInfo" class="mt-4 pt-4 border-t border-indigo-400 hidden">
+                        <h4 class="text-md font-semibold mb-3">Journey Timing</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <p class="text-indigo-100 text-sm">Boarding Time</p>
+                                <p class="font-semibold" id="summary-boarding-time">--</p>
+                            </div>
+                            <div>
+                                <p class="text-indigo-100 text-sm">Alighting Time</p>
+                                <p class="font-semibold" id="summary-alighting-time">--</p>
+                            </div>
+                            <div>
+                                <p class="text-indigo-100 text-sm">Journey Duration</p>
+                                <p class="font-semibold" id="summary-duration">--</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="distance-info" class="mt-4 pt-4 border-t border-indigo-400 hidden">
+                        <p class="text-indigo-100 text-sm" id="distance-text">Distance: -- km</p>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg transition duration-200 font-medium">
+                    <i class="fas fa-ticket-alt mr-2"></i>Book Ticket
+                </button>
+            </form>
+        </div>
+
+        <!-- Route Information Sidebar -->
+        <div class="space-y-6">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-info-circle mr-2 text-teal-500"></i>Route Information
+                </h3>
+                
+                <div class="space-y-3">
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-bus text-gray-400 mr-3 w-5"></i>
+                        <span class="text-gray-600">Route:</span>
+                        <span class="ml-auto font-medium">{{ route.name }}</span>
+                    </div>
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-map-pin text-gray-400 mr-3 w-5"></i>
+                        <span class="text-gray-600">Total Stops:</span>
+                        <span class="ml-auto font-medium">{{ stops|length }}</span>
+                    </div>
+                    <div class="flex items-center text-sm">
+                        <i class="fas fa-rupee-sign text-gray-400 mr-3 w-5"></i>
+                        <span class="text-gray-600">Base Fare:</span>
+                        <span class="ml-auto font-medium">₹{{ route.base_fare }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-map-marked-alt mr-2 text-green-500"></i>All Stops
+                </h3>
+                
+                <div class="space-y-2">
+                    {% for stop in stops %}
+                    <div class="stop-selection flex items-center p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-indigo-50"
+                         id="stop-card-{{ stop.id }}"
+                         data-stop='{"id": "{{ stop.id }}", "name": "{{ stop.name }}", "stop_order": {{ stop.stop_order }}}'
+                         onclick="selectStop('{{ stop.id }}', 'from')">
+                        <div class="w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center text-white text-sm font-bold mr-3">
+                            {{ stop.stop_order }}
+                        </div>
+                        <div class="flex-1">
+                            <p class="font-medium">{{ stop.name }}</p>
+                            <p class="text-xs text-gray-500">{{ stop.arrival_time_offset }} min from start</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+                
+                <div class="space-y-4">
+                    <div class="flex items-center text-sm text-gray-600">
+                        <i class="fas fa-map-marker-alt mr-2 text-red-500"></i>
+                        <span class="font-medium">From:</span> {{ route.start_point }}
+                    </div>
+                    <div class="flex items-center text-sm text-gray-600">
+                        <i class="fas fa-map-marker-alt mr-2 text-green-500"></i>
+                        <span class="font-medium">To:</span> {{ route.end_point }}
+                    </div>
+                    <div class="flex items-center text-sm text-gray-600">
+                        <i class="fas fa-road mr-2 text-teal-500"></i>
+                        <span class="font-medium">Distance:</span> {{ route.distance }} km
+                    </div>
+                    <div class="flex items-center text-sm text-gray-600">
+                        <i class="fas fa-clock mr-2 text-purple-500"></i>
+                        <span class="font-medium">Duration:</span> {{ route.estimated_time }} mins
+                    </div>
+                    
+                    <!-- Stops Information -->
+                    {% if stops %}
+                    <div class="mt-4 pt-4 border-t border-gray-200">
+                        <div class="flex items-center text-sm text-gray-600 mb-2">
+                            <i class="fas fa-map-pin mr-2 text-indigo-500"></i>
+                            <span class="font-medium">Available Stops:</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            {% for stop in stops %}
+                            <div class="flex items-center text-xs bg-gray-100 text-gray-700 px-3 py-2 rounded-full border border-gray-300">
+                                <i class="fas fa-map-marker-alt mr-1 text-xs"></i>
+                                {{ stop.name }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Booking Form -->
+            <form method="post" class="bg-white rounded-xl shadow-lg p-6">
+                {% csrf_token %}
+                <div class="space-y-6">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-edit mr-2 text-indigo-600"></i>Booking Details
+                    </h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="from_stop" class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-map-marker-alt mr-2 text-red-500"></i>From Stop <span class="text-red-500">*</span>
+                            </label>
+                            <select name="from_stop" id="from_stop" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                <option value="">-- Select Boarding Stop --</option>
+                                {% for stop in stops %}
+                                <option value="{{ stop.id }}">{{ stop.name }} (Stop {{ stop.stop_order }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="to_stop" class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-map-marker-alt mr-2 text-green-500"></i>To Stop <span class="text-red-500">*</span>
+                            </label>
+                            <select name="to_stop" id="to_stop" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                <option value="">-- Select Alighting Stop --</option>
+                                {% for stop in stops %}
+                                <option value="{{ stop.id }}">{{ stop.name }} (Stop {{ stop.stop_order }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="journey_date" class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-calendar mr-2 text-teal-500"></i>Journey Date <span class="text-red-500">*</span>
+                            </label>
+                            <input 
+                                type="date" 
+                                name="journey_date" 
+                                id="journey_date" 
+                                required
+                                min="{{ today|date:'Y-m-d' }}"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            >
+                        </div>
+                        
+                        <div>
+                            <label for="ticket_type" class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-ticket-alt mr-2 text-purple-500"></i>Ticket Type <span class="text-red-500">*</span>
+                            </label>
+                            <select name="ticket_type" id="ticket_type" required onchange="updateFareDetails()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                <option value="">-- Select Ticket Type --</option>
+                                {% for ticket_type in ticket_types %}
+                                <option value="{{ ticket_type.id }}" 
+                                        data-price="{{ ticket_type.price }}"
+                                        data-name="{{ ticket_type.name }}"
+                                        data-validity="{{ ticket_type.validity_days|default:'N/A' }}"
+                                        data-description="{{ ticket_type.description|default:'Standard ticket' }}">
+                                    {{ ticket_type.name }} - ₹{{ ticket_type.price }} 
+{% if ticket_type.validity_days %}({{ ticket_type.validity_days }} days){% endif %}
+{% if ticket_type.description %} - {{ ticket_type.description }}{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Fare Details Display -->
+                        <div id="fare-details" class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 hidden">
+                            <h4 class="text-sm font-semibold text-yellow-800 mb-2">
+                                <i class="fas fa-tag mr-2"></i>Fare Details
+                            </h4>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Ticket Type:</span>
+                                    <span id="selected-ticket-type" class="font-medium">-</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Base Fare:</span>
+                                    <span id="base-fare" class="font-medium">-</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-600">Validity:</span>
+                                    <span id="ticket-validity" class="font-medium">-</span>
+                                </div>
+                                <div class="border-t border-yellow-300 pt-2 mt-2">
+                                    <div class="flex justify-between">
+                                        <span class="font-semibold text-yellow-800">Total Amount:</span>
+                                        <span id="total-amount" class="font-bold text-lg text-yellow-900">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="schedule" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-clock mr-2 text-teal-500"></i>Preferred Schedule (Optional)
+                        </label>
+                        <select name="schedule" id="schedule" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <option value="">-- Any Schedule --</option>
+                            {% for schedule in schedules %}
+                            <option value="{{ schedule.id }}">
+                                {{ schedule.departure_time|date:"H:i" }} - {{ schedule.bus.bus_number }} ({{ schedule.get_status_display }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                        <h3 class="text-sm font-semibold text-teal-800 mb-2">
+                            <i class="fas fa-info-circle mr-2"></i>Booking Information
+                        </h3>
+                        <ul class="text-sm text-teal-700 space-y-1">
+                            <li>• Select your boarding and alighting stops from the available stops</li>
+                            <li>• Choose your preferred travel date and ticket type</li>
+                            <li>• You can select a specific bus schedule if preferred</li>
+                            <li>• Payment will be processed after confirmation</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="flex space-x-4">
+                        <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg transition duration-200 font-medium">
+                            <i class="fas fa-check mr-2"></i>Proceed to Payment
+                        </button>
+                        <a href="{% url 'bus_search' %}" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition duration-200 font-medium text-center">
+                            <i class="fas fa-times mr-2"></i>Cancel
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Fare Information -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                <i class="fas fa-rupee-sign mr-2 text-green-600"></i>Fare Information
+            </h2>
+            
+            <div class="space-y-4">
+                {% for ticket_type in ticket_types %}
+                <div class="border rounded-lg p-4 hover:bg-gray-50 transition duration-200">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-semibold text-gray-900">{{ ticket_type.name }}</h3>
+                            {% if ticket_type.description %}
+                            <p class="text-sm text-gray-600 mt-1">{{ ticket_type.description }}</p>
+                            {% endif %}
+                            {% if ticket_type.validity_days %}
+                            <p class="text-xs text-teal-600 mt-2">
+                                <i class="fas fa-calendar-check mr-1"></i>Valid for {{ ticket_type.validity_days }} days
+                            </p>
+                            {% endif %}
+                        </div>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold text-green-600">₹{{ ticket_type.price }}</div>
+                            <p class="text-xs text-gray-500">per ticket</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="mt-6 pt-4 border-t border-gray-200">
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <h3 class="text-sm font-semibold text-yellow-800 mb-2">
+                        <i class="fas fa-lightbulb mr-2"></i>Important Notes
+                    </h3>
+                    <ul class="text-sm text-yellow-700 space-y-1">
+                        <li>• Tickets are non-refundable after payment</li>
+                        <li>• Please arrive at boarding stop 10 minutes before departure</li>
+                        <li>• Carry valid ID proof during travel</li>
+                        <li>• Terms and conditions apply</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

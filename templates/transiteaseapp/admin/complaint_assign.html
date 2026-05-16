@@ -1,0 +1,102 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Assign Complaint - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-user-check mr-3 text-green-600"></i>Assign Complaint
+        </h1>
+        <p class="text-gray-600 mt-2">Assign this complaint to a staff member</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <div class="mb-6">
+            <a href="{% url 'complaint_detail' complaint.complaint_id %}" class="inline-flex items-center text-green-600 hover:text-green-800 font-medium">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Complaint Details
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Complaint Summary -->
+            <div class="bg-gray-50 rounded-lg p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-clipboard-list mr-2 text-teal-500"></i>Complaint Summary
+                </h2>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Complaint ID</label>
+                        <div class="text-sm text-gray-900 font-mono">{{ complaint.complaint_id|slice:":8" }}...</div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                        <div class="text-sm text-gray-900 font-medium">{{ complaint.subject }}</div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <div class="text-sm text-gray-700 bg-white p-3 rounded border border-gray-200">{{ complaint.description|truncatewords:20 }}</div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                            <span class="px-2 py-1 text-xs font-medium rounded-full {% if complaint.priority == 'urgent' %}bg-red-100 text-red-800{% elif complaint.priority == 'high' %}bg-teal-100 text-teal-800{% elif complaint.priority == 'medium' %}bg-yellow-100 text-yellow-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ complaint.priority|title }}
+                            </span>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Passenger</label>
+                            <div class="text-sm text-gray-900">{{ complaint.passenger.username }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assignment Form -->
+            <div class="bg-gray-50 rounded-lg p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-user-plus mr-2 text-green-500"></i>Assignment Details
+                </h2>
+                
+                <form method="post" class="space-y-4">
+                    {% csrf_token %}
+                    
+                    <div>
+                        <label for="assigned_to" class="block text-sm font-medium text-gray-700 mb-2">
+                            Assign To <span class="text-red-500">*</span>
+                        </label>
+                        <select name="assigned_to" id="assigned_to" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                            <option value="">-- Select Staff Member --</option>
+                            {% for user in available_staff %}
+                                <option value="{{ user.id }}" {% if complaint.assigned_to and complaint.assigned_to.id == user.id %}selected{% endif %}>
+                                    {{ user.first_name }} {{ user.last_name }} ({{ user.username }}) - {{ user.role|title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                        <p class="text-sm text-teal-800">
+                            <i class="fas fa-info-circle mr-2"></i>
+                            <strong>Note:</strong> Once assigned, the complaint status will change to "In Progress" and the assigned staff member will be notified.
+                        </p>
+                    </div>
+                    
+                    <div class="flex space-x-4 pt-4">
+                        <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg transition duration-200 font-medium">
+                            <i class="fas fa-check mr-2"></i>Assign Complaint
+                        </button>
+                        <a href="{% url 'complaint_detail' complaint.complaint_id %}" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition duration-200 font-medium text-center">
+                            <i class="fas fa-times mr-2"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

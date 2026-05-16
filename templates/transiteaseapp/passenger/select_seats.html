@@ -1,0 +1,186 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Select Seats - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-chair mr-3 text-indigo-600"></i>Select Seats
+        </h1>
+        <p class="text-gray-600 mt-2">Choose your preferred seats for the journey</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Ticket Summary -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                <i class="fas fa-ticket-alt mr-2 text-green-600"></i>Journey Details
+            </h2>
+            
+            <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Route:</span>
+                    <span class="font-medium">{{ ticket.route.name }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">From:</span>
+                    <span class="font-medium">{{ ticket.from_stop.name }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">To:</span>
+                    <span class="font-medium">{{ ticket.to_stop.name }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Date:</span>
+                    <span class="font-medium">{{ ticket.journey_date|date:"M d, Y" }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Ticket Type:</span>
+                    <span class="font-medium">{{ ticket.ticket_type.name }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Price:</span>
+                    <span class="font-bold text-green-600 text-lg">₹{{ ticket.price }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Booking ID:</span>
+                    <span class="font-mono text-xs">{{ ticket.booking_id|slice:":8" }}...</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Seat Selection -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                <i class="fas fa-chair mr-2 text-indigo-600"></i>Seat Selection
+            </h2>
+            
+            <div class="mb-6">
+                <!-- Simple seat layout (can be enhanced later) -->
+                <div class="bg-gray-100 rounded-lg p-4">
+                    <div class="text-center mb-4">
+                        <h3 class="text-sm font-semibold text-gray-700 mb-2">Bus Layout</h3>
+                        <p class="text-xs text-gray-500">Front of Bus →</p>
+                    </div>
+                    
+                    <!-- Mock seat grid -->
+                    <div class="grid grid-cols-4 gap-2 mb-4">
+                        {% for i in '123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899' %}
+                        <button class="seat-btn p-3 bg-white border-2 border-gray-300 rounded hover:bg-indigo-100 hover:border-indigo-300 transition duration-200" onclick="toggleSeat(this)">
+                            <i class="fas fa-chair text-gray-400"></i>
+                            <span class="block text-xs mt-1">{{ i }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="flex justify-center space-x-8 text-xs text-gray-600">
+                        <div class="flex items-center">
+                            <div class="w-4 h-4 bg-white border-2 border-gray-300 rounded mr-2"></div>
+                            <span>Available</span>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="w-4 h-4 bg-indigo-600 border-2 border-indigo-600 rounded mr-2"></div>
+                            <span>Selected</span>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="w-4 h-4 bg-red-500 border-2 border-red-500 rounded mr-2"></div>
+                            <span>Occupied</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                <h3 class="text-sm font-semibold text-teal-800 mb-2">
+                    <i class="fas fa-info-circle mr-2"></i>Seat Selection Guide
+                </h3>
+                <ul class="text-sm text-teal-700 space-y-1">
+                    <li>• Click on available seats to select them</li>
+                    <li>• Selected seats will be highlighted in blue</li>
+                    <li>• Red seats are already occupied</li>
+                    <li>• You can select multiple seats for group booking</li>
+                </ul>
+            </div>
+            
+            <form method="post" class="mt-6">
+                {% csrf_token %}
+                <input type="hidden" name="selected_seats" id="selected_seats" value="">
+                
+                <div class="flex space-x-4">
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg transition duration-200 font-medium" onclick="validateSeats()">
+                        <i class="fas fa-check mr-2"></i>Confirm Seats
+                    </button>
+                    <a href="{% url 'book_ticket' ticket.route.id %}" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition duration-200 font-medium text-center">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Booking
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.seat-btn:hover {
+    transform: scale(1.05);
+}
+
+.seat-btn.selected {
+    background-color: rgb(79 70 229);
+    border-color: rgb(79 70 229);
+}
+
+.seat-btn.selected i {
+    color: white;
+}
+
+.seat-btn.occupied {
+    background-color: rgb(239 68 68);
+    border-color: rgb(239 68 68);
+    cursor: not-allowed;
+}
+
+.seat-btn.occupied i {
+    color: white;
+}
+</style>
+
+<script>
+function toggleSeat(element) {
+    if (element.classList.contains('occupied')) {
+        return; // Can't select occupied seats
+    }
+    
+    element.classList.toggle('selected');
+    updateSelectedSeats();
+}
+
+function updateSelectedSeats() {
+    const selectedSeats = document.querySelectorAll('.seat-btn.selected');
+    const seatNumbers = Array.from(selectedSeats).map(seat => seat.querySelector('span').textContent);
+    document.getElementById('selected_seats').value = seatNumbers.join(',');
+}
+
+function validateSeats() {
+    const selectedSeats = document.querySelectorAll('.seat-btn.selected');
+    if (selectedSeats.length === 0) {
+        alert('Please select at least one seat');
+        return false;
+    }
+    return true;
+}
+
+// Mark some seats as occupied for demonstration
+document.addEventListener('DOMContentLoaded', function() {
+    const occupiedSeats = [3, 7, 12, 18, 22, 27]; // Example occupied seats
+    const allSeats = document.querySelectorAll('.seat-btn');
+    
+    allSeats.forEach(seat => {
+        const seatNumber = parseInt(seat.querySelector('span').textContent);
+        if (occupiedSeats.includes(seatNumber)) {
+            seat.classList.add('occupied');
+        }
+    });
+});
+</script>
+{% endblock %}

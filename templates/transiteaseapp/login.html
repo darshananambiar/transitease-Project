@@ -1,0 +1,457 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Login - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.login-container {
+    min-height: 100vh;
+    background: #f9fafb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    max-width: 450px;
+    width: 100%;
+    overflow: hidden;
+}
+
+.login-header {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 40px 30px;
+    text-align: center;
+    color: white;
+}
+
+.login-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.login-header p {
+    opacity: 0.9;
+    font-size: 1rem;
+}
+
+.login-body {
+    padding: 40px 30px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #374151;
+    font-size: 0.9rem;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: #f9fafb;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #0d9488;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+.form-control.is-valid {
+    border-color: #0d9488;
+    background: white;
+}
+
+.form-control.is-invalid {
+    border-color: #ef4444;
+    background: #fef2f2;
+}
+
+.error-message {
+    color: #ef4444;
+    font-size: 0.85rem;
+    margin-top: 5px;
+    display: none;
+}
+
+.error-message.show {
+    display: block;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.btn-login {
+    width: 100%;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-login:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(13, 148, 136, 0.3);
+}
+
+.btn-login:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-login .spinner {
+    display: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #ffffff;
+    border-top: 2px solid transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-right: 8px;
+}
+
+.btn-login.loading .spinner {
+    display: inline-block;
+}
+
+.btn-login.loading .btn-text {
+    display: none;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.register-link {
+    text-align: center;
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.register-link a {
+    color: #0d9488;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.register-link a:hover {
+    text-decoration: underline;
+}
+
+.forgot-password {
+    text-align: right;
+    margin-top: 10px;
+}
+
+.forgot-password a {
+    color: #0d9488;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.forgot-password a:hover {
+    text-decoration: underline;
+}
+
+.demo-accounts {
+    background: #f3f4f6;
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.demo-accounts h3 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 12px;
+}
+
+.demo-accounts .account {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 0.85rem;
+}
+
+.demo-accounts .account:last-child {
+    border-bottom: none;
+}
+
+.demo-accounts .role {
+    font-weight: 600;
+    color: #6b7280;
+}
+
+.demo-accounts .credentials {
+    color: #374151;
+    font-family: 'Courier New', monospace;
+}
+
+.field-icon {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6b7280;
+    cursor: pointer;
+}
+
+.input-wrapper {
+    position: relative;
+}
+
+@media (max-width: 640px) {
+    .login-card {
+        margin: 10px;
+    }
+    
+    .login-header,
+    .login-body {
+        padding: 30px 20px;
+    }
+}
+
+/* Hide footer on login page */
+footer {
+    display: none;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <i class="fas fa-bus text-4xl mb-3"></i>
+            <h1>Welcome Back</h1>
+            <p>Login to your TransitEase account</p>
+        </div>
+        
+        <div class="login-body">
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger mb-4">
+                    {% for error in form.non_field_errors %}
+                        <p class="mb-0">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <form id="loginForm" method="post" novalidate>
+                {% csrf_token %}
+                
+                <!-- Username Field -->
+                <div class="form-group">
+                    <label for="id_username">Username</label>
+                    <div class="input-wrapper">
+                        <input type="text" 
+                               name="username" 
+                               id="id_username" 
+                               class="form-control" 
+                               placeholder="Enter your username"
+                               required>
+                        <i class="fas fa-user field-icon"></i>
+                    </div>
+                    <div class="error-message" id="username-error"></div>
+                </div>
+                
+                <!-- Password Field -->
+                <div class="form-group">
+                    <label for="id_password">Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" 
+                               name="password" 
+                               id="id_password" 
+                               class="form-control" 
+                               placeholder="Enter your password"
+                               required>
+                        <i class="fas fa-lock field-icon" id="password-toggle"></i>
+                    </div>
+                    <div class="error-message" id="password-error"></div>
+                </div>
+                
+                <!-- Submit Button -->
+                <button type="submit" class="btn-login" id="loginBtn">
+                    <span class="spinner"></span>
+                    <span class="btn-text">Sign In</span>
+                </button>
+            </form>
+            
+            <div class="forgot-password">
+                <a href="{% url 'password_reset' %}">Forgot password?</a>
+            </div>
+            
+            <div class="register-link">
+                <p>Don't have an account? <a href="{% url 'register' %}">Register here</a></p>
+            </div>
+            
+            <!-- <div class="demo-accounts">
+                <h3>Demo Accounts</h3>
+                <div class="account">
+                    <span class="role">Admin:</span>
+                    <span class="credentials">admin / admin123</span>
+                </div>
+                <div class="account">
+                    <span class="role">Driver:</span>
+                    <span class="credentials">driver1 / driver123</span>
+                </div>
+                <div class="account">
+                    <span class="role">Assistance:</span>
+                    <span class="credentials">assistance / assistance123</span>
+                </div>
+                <div class="account">
+                    <span class="role">Passenger:</span>
+                    <span class="credentials">passenger / passenger123</span>
+                </div>
+            </div> -->
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+    
+    // Field elements
+    const usernameField = document.getElementById('id_username');
+    const passwordField = document.getElementById('id_password');
+    
+    // Validation functions
+    function validateUsername(username) {
+        const errorEl = document.getElementById('username-error');
+        
+        if (username.length < 1) {
+            showError(errorEl, 'Please enter your username');
+            return false;
+        }
+        
+        hideError(errorEl);
+        return true;
+    }
+    
+    function validatePassword(password) {
+        const errorEl = document.getElementById('password-error');
+        
+        if (password.length < 1) {
+            showError(errorEl, 'Please enter your password');
+            return false;
+        }
+        
+        hideError(errorEl);
+        return true;
+    }
+    
+    // Helper functions
+    function showError(element, message) {
+        element.textContent = message;
+        element.classList.add('show');
+        element.previousElementSibling.classList.add('is-invalid');
+        element.previousElementSibling.classList.remove('is-valid');
+    }
+    
+    function hideError(element) {
+        element.classList.remove('show');
+        element.previousElementSibling.classList.remove('is-invalid');
+    }
+    
+    // Real-time validation
+    usernameField.addEventListener('blur', () => validateUsername(usernameField.value));
+    usernameField.addEventListener('input', () => {
+        if (usernameField.classList.contains('is-invalid')) {
+            validateUsername(usernameField.value);
+        }
+    });
+    
+    passwordField.addEventListener('blur', () => validatePassword(passwordField.value));
+    passwordField.addEventListener('input', () => {
+        if (passwordField.classList.contains('is-invalid')) {
+            validatePassword(passwordField.value);
+        }
+    });
+    
+    // Password visibility toggle
+    document.getElementById('password-toggle').addEventListener('click', function() {
+        const type = passwordField.type === 'password' ? 'text' : 'password';
+        passwordField.type = type;
+        this.className = type === 'password' ? 'fas fa-lock field-icon' : 'fas fa-eye field-icon';
+    });
+    
+    // Form submission
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Validate all fields
+        const isUsernameValid = validateUsername(usernameField.value);
+        const isPasswordValid = validatePassword(passwordField.value);
+        
+        if (isUsernameValid && isPasswordValid) {
+            // Show loading state
+            loginBtn.classList.add('loading');
+            loginBtn.disabled = true;
+            
+            // Submit form
+            setTimeout(() => {
+                form.submit();
+            }, 1000);
+        }
+    });
+    
+    // Quick login for demo accounts
+    document.querySelectorAll('.demo-accounts .account').forEach(account => {
+        account.style.cursor = 'pointer';
+        account.addEventListener('click', function() {
+            const credentials = this.querySelector('.credentials').textContent;
+            const [username, password] = credentials.split(' / ');
+            
+            usernameField.value = username;
+            passwordField.value = password;
+            
+            // Clear any errors
+            hideError(document.getElementById('username-error'));
+            hideError(document.getElementById('password-error'));
+            
+            // Focus on login button
+            loginBtn.focus();
+        });
+    });
+});
+</script>
+{% endblock %}

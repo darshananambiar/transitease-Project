@@ -1,0 +1,110 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Assistance Dashboard - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-headset mr-3 text-purple-600"></i>Assistance Dashboard
+        </h1>
+        <p class="text-gray-600 mt-2">Handle passenger complaints and manage issue resolutions</p>
+    </div>
+
+    
+    <!-- GPS Tracking Section -->
+    <!-- <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-xl shadow-lg p-6 mb-8 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-xl font-semibold mb-2">
+                    <i class="fas fa-map-marked-alt mr-2"></i>GPS Tracking & Location
+                </h3>
+                <p class="text-purple-100">Track bus locations and update positions</p>
+            </div>
+            <a href="{% url 'assistance_location_input' %}" class="bg-white text-purple-600 hover:bg-purple-50 px-4 py-2 rounded-lg font-medium">
+                <i class="fas fa-location-arrow mr-2"></i>Update Location
+            </a>
+        </div>
+        <i class="fas fa-map-marker-alt text-6xl text-white opacity-30"></i>
+    </div> -->
+
+    <!-- Quick Actions -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-6">
+            <i class="fas fa-bolt mr-2 text-purple-600"></i>Quick Actions
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <a href="{% url 'assistance_complaints' %}" class="bg-gradient-to-r from-teal-500 to-teal-600 text-white p-4 rounded-lg hover:from-teal-600 hover:to-teal-700 transition-all duration-200 text-center relative">
+                <i class="fas fa-clipboard-list text-2xl mb-2"></i>
+                <div class="font-semibold">My Complaints</div>
+                <div class="text-xs opacity-90 mt-1">Manage my assigned complaints</div>
+                <span class="absolute top-2 right-2 bg-white text-teal-600 text-xs px-2 py-1 rounded-full font-semibold">Personal</span>
+            </a>
+            
+            <a href="{% url 'assistance_ticket_search' %}" class="bg-gradient-to-r from-green-500 to-green-600 text-white p-4 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 text-center relative">
+                <i class="fas fa-search text-2xl mb-2"></i>
+                <div class="font-semibold">Search Tickets</div>
+                <div class="text-xs opacity-90 mt-1">Find any passenger ticket</div>
+                <span class="absolute top-2 right-2 bg-white text-green-600 text-xs px-2 py-1 rounded-full font-semibold">New</span>
+            </a>
+            
+                        
+            <a href="{% url 'assistance_bus_passengers' %}" class="bg-gradient-to-r from-teal-500 to-teal-600 text-white p-4 rounded-lg hover:from-teal-600 hover:to-teal-700 transition-all duration-200 text-center relative">
+                <i class="fas fa-bus text-2xl mb-2"></i>
+                <div class="font-semibold">Bus Passengers</div>
+                <div class="text-xs opacity-90 mt-1">View passengers by bus</div>
+                <span class="absolute top-2 right-2 bg-white text-teal-600 text-xs px-2 py-1 rounded-full font-semibold">New</span>
+            </a>
+            
+            <!-- <a href="{% url 'assistance_ticket_verification' %}" class="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white p-4 rounded-lg hover:from-indigo-600 hover:to-indigo-700 transition-all duration-200 text-center">
+                <i class="fas fa-ticket-alt text-2xl mb-2"></i>
+                <div class="font-semibold">Verify Ticket</div>
+                <div class="text-xs opacity-90 mt-1">Quick verification</div>
+            </a> -->
+            
+            <a href="{% url 'communication_center' %}" class="bg-gradient-to-r from-pink-500 to-pink-600 text-white p-4 rounded-lg hover:from-pink-600 hover:to-pink-700 transition-all duration-200 text-center">
+                <i class="fas fa-broadcast-tower text-2xl mb-2"></i>
+                <div class="font-semibold">Communication</div>
+                <div class="text-xs opacity-90 mt-1">Coordinate with team</div>
+            </a>
+        </div>
+    </div>
+
+    
+    </div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 p-4 rounded-lg text-white ${type === 'success' ? 'bg-green-500' : 'bg-red-500'} z-50 fade-in`;
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-2"></i>
+            <span>${message}</span>
+        </div>
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}

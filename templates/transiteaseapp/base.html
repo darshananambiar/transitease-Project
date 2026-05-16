@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TransitEase - Bus Travel Support System{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Local Font Awesome -->
+    <link rel="stylesheet" href="{% load static %}{% static 'css/font-awesome/all.min.css' %}">
+    {% block extra_css %}{% endblock %}
+    <style>
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 53%, 80%, 100% { transform: translateY(0); }
+            40%, 43% { transform: translateY(-10px); }
+            70% { transform: translateY(-5px); }
+            90% { transform: translateY(-2px); }
+        }
+        
+        .success-message {
+            animation: slideInRight 0.6s ease-out, bounce 1s ease-out 0.6s;
+        }
+        
+        .success-icon {
+            animation: scaleIn 0.3s ease-out 0.8s;
+        }
+        
+        @keyframes scaleIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+        
+        /* Professional blue theme with blue buttons */
+        body {
+            background: #ffffff;
+        }
+        
+        .main-content {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .text-primary {
+            color: #374151;
+        }
+        
+        .text-secondary {
+            color: #6b7280;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+            border: 2px solid #ccfbf1;
+            color: white;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            box-shadow: 0 4px 8px rgba(13, 148, 136, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(13, 148, 136, 0.4);
+        }
+        
+        .form-control {
+            background: #ffffff;
+            border: 2px solid #e5e7eb;
+            color: #374151;
+            border-radius: 0.5rem;
+        }
+        
+        .form-control:focus {
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
+            background: #ffffff;
+        }
+        
+        .form-label {
+            color: #374151;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Navigation -->
+    {% if user.is_authenticated %}
+    <nav class="bg-teal-600 text-white shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <i class="fas fa-bus text-2xl text-teal-200"></i>
+                    <span class="text-xl font-bold">TransitEase</span>
+                </div>
+                
+                <div class="flex items-center space-x-6">
+                    <span class="capitalize">
+                        <i class="fas fa-user-circle mr-2"></i>
+                        {{ user.username }} ({{ user.role }})
+                    </span>
+                    <a href="{% url 'logout' %}" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Role-specific Navigation -->
+    <nav class="bg-teal-500 text-white">
+        <div class="container mx-auto px-4">
+            <div class="flex space-x-6 py-3">
+                {% if user.role == 'admin' %}
+                    <a href="{% url 'admin_dashboard' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                    </a>
+                    <a href="{% url 'bus_list' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-bus mr-2"></i>Buses
+                    </a>
+                    <a href="{% url 'route_list' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-route mr-2"></i>Routes
+                    </a>
+                    <a href="{% url 'schedule_list' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-calendar-alt mr-2"></i>Schedules
+                    </a>
+                    <a href="{% url 'user_list' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-users mr-2"></i>Users
+                    </a>
+                    <a href="{% url 'complaint_list' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Complaints
+                    </a>
+                    <a href="{% url 'reports_dashboard' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-chart-bar mr-2"></i>Reports
+                    </a>
+                {% elif user.role == 'driver' %}
+                    <a href="{% url 'driver_dashboard' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                    </a>
+                    <a href="{% url 'delay_report_create' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-clock mr-2"></i>Report Delay
+                    </a>
+                {% elif user.role == 'assistance' %}
+                    <a href="{% url 'assistance_dashboard' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                    </a>
+                {% elif user.role == 'passenger' %}
+                    <a href="{% url 'passenger_dashboard' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                    </a>
+                    <a href="{% url 'bus_search' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-search mr-2"></i>Search Buses
+                    </a>
+                    <a href="{% url 'passenger_tickets' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-ticket-alt mr-2"></i>My Tickets
+                    </a>
+                    <a href="{% url 'passenger_notifications' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200 relative">
+                        <i class="fas fa-bell mr-2"></i>Notifications
+                        <span id="notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">
+                            0
+                        </span>
+                    </a>
+                    <a href="{% url 'passenger_profile' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-user mr-2"></i>Profile
+                    </a>
+                    <a href="{% url 'complaint_create' %}" class="hover:bg-teal-600 px-3 py-2 rounded transition duration-200">
+                        <i class="fas fa-comment-dots mr-2"></i>Complaint
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="container mx-auto px-4 mt-4">
+        {% for message in messages %}
+            {% if message.tags == 'error' %}
+                <div class="bg-red-50 border-2 border-red-400 text-red-800 px-4 py-3 rounded-lg mb-2 fade-in shadow-lg" role="alert">
+                    <span class="block sm:inline font-semibold">{{ message }}</span>
+                </div>
+            {% elif message.tags == 'success' %}
+                <div class="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-400 text-green-800 px-6 py-4 rounded-lg mb-2 shadow-xl transform transition-all duration-500 hover:scale-105 success-message" role="alert">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 success-icon">
+                            <svg class="h-6 w-6 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <span class="block sm:inline font-semibold text-lg">{{ message }}</span>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="bg-teal-50 border-2 border-teal-400 text-teal-800 px-4 py-3 rounded-lg mb-2 fade-in shadow-lg" role="alert">
+                    <span class="block sm:inline font-semibold">{{ message }}</span>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 flex-grow main-content">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gradient-to-r from-teal-700 to-teal-800 text-white py-6 mt-auto shadow-lg">
+        <div class="container mx-auto px-4 text-center">
+            <p class="font-semibold">&copy; 2024 TransitEase. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Update notification badge for passengers
+        function updateNotificationBadge() {
+            fetch('/api/unread-notifications-count/')
+                .then(response => response.json())
+                .then(data => {
+                    // Update navigation badge
+                    const navBadge = document.getElementById('notification-badge');
+                    if (navBadge && data.unread_count > 0) {
+                        navBadge.textContent = data.unread_count;
+                        navBadge.classList.remove('hidden');
+                        navBadge.classList.add('animate-pulse');
+                    } else if (navBadge) {
+                        navBadge.classList.add('hidden');
+                    }
+                    
+                    // Update dashboard badge
+                    const dashboardBadge = document.getElementById('dashboard-notification-badge');
+                    if (dashboardBadge && data.unread_count > 0) {
+                        dashboardBadge.textContent = data.unread_count;
+                        dashboardBadge.classList.remove('hidden');
+                        dashboardBadge.classList.add('animate-pulse');
+                    } else if (dashboardBadge) {
+                        dashboardBadge.classList.add('hidden');
+                    }
+                })
+                .catch(error => {
+                    console.log('Error checking notifications:', error);
+                });
+        }
+
+        // Check for new notifications every 30 seconds
+        {% if user.is_authenticated %}
+            setInterval(updateNotificationBadge, 30000);
+
+            // Update badge on page load
+            document.addEventListener('DOMContentLoaded', updateNotificationBadge);
+        {% endif %}
+
+        // GPS Simulation for Assistance Module
+        function simulateGPSUpdates() {
+            const buses = ['1', '2', '3']; // Sample bus IDs
+            buses.forEach(busId => {
+                const lat = 19.0760 + Math.random() * 0.1;
+                const lng = 72.8777 + Math.random() * 0.1;
+                const speed = Math.random() * 60;
+                
+                fetch('/assistance/gps-update/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken'),
+                    },
+                    body: JSON.stringify({
+                        bus_id: busId,
+                        latitude: lat,
+                        longitude: lng,
+                        speed: speed
+                    })
+                }).then(response => response.json())
+                  .then(data => console.log('GPS Update:', data));
+            });
+            alert('GPS updates simulated for demo purposes');
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,138 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}{{ action }} Stop for {{ route.name }} - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-{% if action == 'Edit' %}edit{% else %}plus-circle{% endif %} mr-3 text-teal-600"></i>
+            {{ action }} Bus Stop
+        </h1>
+        <p class="text-gray-600 mt-2">
+            {% if action == 'Edit' %}Update stop information for{% else %}Add a new stop to{% endif %} 
+            <span class="font-semibold">{{ route.name }}</span> route
+        </p>
+        <p class="text-sm text-gray-500 mt-1">{{ route.start_point }} to {{ route.end_point }}</p>
+    </div>
+
+    <div class="max-w-2xl mx-auto">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <form method="post">
+                {% csrf_token %}
+                <div class="space-y-6">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-marker-alt mr-2"></i>Stop Name
+                        </label>
+                        <input 
+                            type="text" 
+                            name="name" 
+                            id="name" 
+                            required
+                            value="{% if stop %}{{ stop.name }}{% endif %}"
+                            placeholder="e.g., Andheri Station, Bandra West"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                        >
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="stop_order" class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-sort-numeric-up mr-2"></i>Stop Order
+                            </label>
+                            <input 
+                                type="number" 
+                                name="stop_order" 
+                                id="stop_order" 
+                                required
+                                min="1"
+                                value="{% if stop %}{{ stop.stop_order }}{% endif %}"
+                                placeholder="e.g., 1, 2, 3..."
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                            >
+                            <p class="mt-1 text-xs text-gray-500">Order of stops along the route (1 = first stop)</p>
+                        </div>
+                        
+                        <div>
+                            <label for="arrival_time_offset" class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-clock mr-2"></i>Arrival Offset (minutes)
+                            </label>
+                            <input 
+                                type="number" 
+                                name="arrival_time_offset" 
+                                id="arrival_time_offset" 
+                                required
+                                min="0"
+                                value="{% if stop %}{{ stop.arrival_time_offset }}{% endif %}"
+                                placeholder="e.g., 0, 5, 10..."
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                            >
+                            <p class="mt-1 text-xs text-gray-500">Minutes from route start time</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="latitude" class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-globe mr-2 text-green-500"></i>Latitude
+                            </label>
+                            <input 
+                                type="number" 
+                                name="latitude" 
+                                id="latitude" 
+                                required
+                                step="0.000001"
+                                min="-90"
+                                max="90"
+                                value="{% if stop %}{{ stop.latitude }}{% endif %}"
+                                placeholder="e.g., 19.0760"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                            >
+                        </div>
+                        
+                        <div>
+                            <label for="longitude" class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-globe mr-2 text-teal-500"></i>Longitude
+                            </label>
+                            <input 
+                                type="number" 
+                                name="longitude" 
+                                id="longitude" 
+                                required
+                                step="0.000001"
+                                min="-180"
+                                max="180"
+                                value="{% if stop %}{{ stop.longitude }}{% endif %}"
+                                placeholder="e.g., 72.8777"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <h3 class="text-sm font-semibold text-yellow-800 mb-2">
+                            <i class="fas fa-lightbulb mr-2"></i>Help Tips
+                        </h3>
+                        <ul class="text-sm text-yellow-700 space-y-1">
+                            <li>• <strong>Stop Order:</strong> Use sequential numbers (1, 2, 3...) to define the order of stops</li>
+                            <li>• <strong>Arrival Offset:</strong> Time in minutes from when the bus starts the route</li>
+                            <li>• <strong>Coordinates:</strong> Use GPS coordinates for precise location tracking</li>
+                            <li>• <strong>Passengers:</strong> These stops will be available for passengers to board and alight</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="flex space-x-4">
+                        <button type="submit" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg transition duration-200 font-medium">
+                            <i class="fas fa-save mr-2"></i>{{ action }} Stop
+                        </button>
+                        <a href="{% url 'stop_list' route.id %}" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition duration-200 font-medium text-center">
+                            <i class="fas fa-times mr-2"></i>Cancel
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

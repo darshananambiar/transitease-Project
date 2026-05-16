@@ -1,0 +1,213 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Feedback - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.feedback-page {
+    min-height: 80vh;
+    background: #f3f4f6;
+    padding: 2rem 1rem 3rem;
+}
+.feedback-card {
+    max-width: 720px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 1.25rem;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1);
+    overflow: hidden;
+}
+.feedback-header {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 2rem 1.75rem;
+    text-align: center;
+}
+.feedback-header h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+.feedback-header p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.92);
+    line-height: 1.6;
+}
+.feedback-body {
+    padding: 2rem;
+}
+.feedback-body .form-group {
+    margin-bottom: 1.5rem;
+}
+.feedback-body label {
+    display: block;
+    margin-bottom: 0.6rem;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+.form-input,
+.form-textarea,
+.form-select {
+    width: 100%;
+    padding: 1rem 1.1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.9rem;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 1rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 5px rgba(13, 148, 136, 0.12);
+    background: white;
+    transform: translateY(-1px);
+}
+.form-textarea {
+    min-height: 170px;
+    resize: vertical;
+}
+.btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 0.95rem;
+    padding: 1rem 1.25rem;
+    color: white;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 35px rgba(13, 148, 136, 0.25);
+}
+.notice-box {
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    padding: 1rem 1.25rem;
+    border-radius: 0.9rem;
+    color: #4338ca;
+    margin-bottom: 1.5rem;
+}
+.message-box {
+    padding: 1rem 1.25rem;
+    border-radius: 0.9rem;
+    margin-bottom: 1.5rem;
+}
+.message-success {
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    color: #166534;
+}
+.message-error {
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    color: #991b1a;
+}
+.message-error p,
+.message-success p {
+    margin: 0;
+}
+@media (max-width: 640px) {
+    .feedback-page {
+        padding: 1.5rem 0.75rem 2.5rem;
+    }
+    .feedback-header {
+        padding: 1.75rem 1.25rem;
+    }
+    .feedback-body {
+        padding: 1.5rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feedback-page">
+    <div class="feedback-card">
+        <div class="feedback-header">
+            <h1>Send Feedback</h1>
+            <p>Share your experience and help us improve TransitEase for every journey.</p>
+        </div>
+        <div class="feedback-body">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="message-box {% if message.tags == 'success' %}message-success{% else %}message-error{% endif %}">
+                        <p>{{ message }}</p>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if form.non_field_errors %}
+                <div class="message-box message-error">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="{{ form.subject.id_for_label }}">Subject</label>
+                    {{ form.subject }}
+                    {% if form.subject.errors %}
+                        <div class="message-box message-error">
+                            {% for error in form.subject.errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.description.id_for_label }}">Feedback</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="message-box message-error">
+                            {% for error in form.description.errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.rating.id_for_label }}">Rating</label>
+                    {{ form.rating }}
+                    {% if form.rating.errors %}
+                        <div class="message-box message-error">
+                            {% for error in form.rating.errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.comments.id_for_label }}">Additional Comments</label>
+                    {{ form.comments }}
+                    {% if form.comments.errors %}
+                        <div class="message-box message-error">
+                            {% for error in form.comments.errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn-primary">Submit Feedback</button>
+            </form>
+
+            <div class="notice-box">
+                Your feedback is sent directly to the TransitEase team and will be reviewed by admin staff.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

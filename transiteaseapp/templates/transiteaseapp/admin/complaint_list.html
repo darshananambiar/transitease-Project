@@ -1,0 +1,199 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}System Complaints - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-comments mr-3 text-orange-600"></i>System Complaints
+        </h1>
+        <p class="text-gray-600 mt-2">
+            {% if user.role == 'admin' %}
+                Monitor and manage all passenger complaints in the system
+            {% else %}
+                View all complaints assigned to assistance staff
+            {% endif %}
+        </p>
+    </div>
+
+    <!-- Filter and Search -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4 md:mb-0">
+                <i class="fas fa-list mr-2 text-purple-600"></i>
+                {% if user.role == 'admin' %}All System Complaints{% else %}All Assigned Complaints{% endif %}
+            </h2>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative">
+                    <input type="text" id="searchInput" placeholder="Search complaints..." 
+                           class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+                <select id="statusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <option value="">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="closed">Closed</option>
+                </select>
+            </div>
+        </div>
+
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Complaint ID</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subject</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Passenger</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200" id="complaintsTableBody">
+                    {% for complaint in complaints %}
+                    <tr class="hover:bg-gray-50 transition-colors complaint-row" 
+                        data-status="{{ complaint.status }}" 
+                        data-subject="{{ complaint.subject|lower }}" 
+                        data-id="{{ complaint.complaint_id|lower }}"
+                        data-passenger="{{ complaint.passenger.username|lower }}">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {{ complaint.complaint_id|truncatechars:8 }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-900">
+                            {{ complaint.subject }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ complaint.passenger.username }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {% if complaint.priority == 'urgent' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                    Urgent
+                                </span>
+                            {% elif complaint.priority == 'high' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">
+                                    High
+                                </span>
+                            {% elif complaint.priority == 'medium' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                    Medium
+                                </span>
+                            {% else %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    Low
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {% if complaint.status == 'pending' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                                    Pending
+                                </span>
+                            {% elif complaint.status == 'in_progress' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                    In Progress
+                                </span>
+                            {% elif complaint.status == 'resolved' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                    Resolved
+                                </span>
+                            {% else %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                                    Closed
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {% if complaint.assigned_to %}
+                                {{ complaint.assigned_to.first_name }} {{ complaint.assigned_to.last_name }}
+                            {% else %}
+                                <span class="text-gray-500">Not assigned</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ complaint.created_at|date:"M d, Y H:i" }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <a href="{% url 'complaint_detail' complaint.complaint_id %}" class="text-purple-600 hover:text-purple-900 mr-3">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            {% if user.role == 'admin' %}
+                                <a href="{% url 'complaint_assign' complaint.complaint_id %}" class="text-blue-600 hover:text-blue-900">
+                                    <i class="fas fa-user-plus"></i> Assign
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% empty %}
+        <div class="p-12 text-center">
+            <i class="fas fa-inbox text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">No complaints found</h3>
+            <p class="text-gray-500">No complaints match your current filters.</p>
+        </div>
+        {% endempty %}
+    </div>
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Handle search and filter functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const complaintRows = document.querySelectorAll('.complaint-row');
+    
+    function filterComplaints() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const statusValue = statusFilter.value;
+        
+        complaintRows.forEach(row => {
+            const subject = row.dataset.subject;
+            const status = row.dataset.status;
+            const id = row.dataset.id;
+            const passenger = row.dataset.passenger;
+            
+            const matchesSearch = !searchTerm || 
+                subject.includes(searchTerm) || 
+                id.includes(searchTerm) ||
+                passenger.includes(searchTerm);
+            const matchesStatus = !statusValue || status === statusValue;
+            
+            row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+        });
+    }
+    
+    if (searchInput) {
+        searchInput.addEventListener('input', filterComplaints);
+    }
+    
+    if (statusFilter) {
+        statusFilter.addEventListener('change', filterComplaints);
+    }
+});
+</script>
+{% endblock %}

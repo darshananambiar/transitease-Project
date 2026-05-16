@@ -1,0 +1,1721 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="ticket" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">🎫</text></pattern></defs><rect width="100" height="100" fill="url(%23ticket)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    opacity: 0.9;
+    margin-bottom: 0;
+}
+
+.stop-selection {
+    transition: all 0.3s ease;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.75rem;
+    background: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.stop-selection::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.stop-selection:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.15);
+    border-color: #0d9488;
+}
+
+.stop-selection:hover::before {
+    transform: scaleX(1);
+}
+
+.stop-selected {
+    border-color: #0d9488 !important;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(29, 78, 216, 0.05) 100%) !important;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+}
+
+.stop-invalid {
+    opacity: 0.5;
+    cursor: not-allowed;
+    border-color: #e5e7eb !important;
+}
+
+.fare-display {
+    transition: all 0.3s ease;
+}
+
+.route-visual {
+    position: relative;
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    border: 2px solid #0d9488;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1);
+}
+
+.stop-point {
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 3px solid transparent;
+}
+
+.stop-point:hover {
+    transform: scale(1.15);
+    box-shadow: 0 8px 16px rgba(37, 99, 235, 0.3);
+}
+
+.stop-point.from-stop {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-color: #10b981;
+}
+
+.stop-point.to-stop {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    border-color: #ef4444;
+}
+
+.stop-point.selected {
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.4);
+    transform: scale(1.1);
+}
+
+.modern-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.modern-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.modern-card:hover::before {
+    transform: scaleX(1);
+}
+
+.modern-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    border-color: #0d9488;
+}
+
+.card-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.card-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1rem;
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: white;
+    color: #374151;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #374151;
+    font-size: 0.875rem;
+}
+
+.ticket-option {
+    border: 2px solid #e5e7eb;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.ticket-option::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.ticket-option:hover {
+    border-color: #0d9488;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.02) 0%, rgba(234, 8, 12, 0.02) 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.15);
+}
+
+.ticket-option:hover::before {
+    transform: scaleX(1);
+}
+
+.ticket-option input[type="radio"]:checked + .ticket-content {
+    color: #0d9488;
+}
+
+.ticket-option input[type="radio"]:checked + .ticket-content .ticket-price {
+    color: #0d9488;
+}
+
+/* Enhanced Ticket Type Styling */
+.ticket-type-card {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.ticket-type-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+}
+
+.ticket-type-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.ticket-option-enhanced {
+    border: 2px solid #e5e7eb;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    background: white;
+    overflow: hidden;
+    display: block;
+}
+
+.ticket-option-enhanced::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.ticket-option-enhanced:hover {
+    border-color: #0d9488;
+    transform: translateY(-2px);
+    box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.15);
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.02) 0%, rgba(234, 8, 12, 0.02) 100%);
+}
+
+.ticket-option-enhanced:hover::before {
+    transform: scaleX(1);
+}
+
+.ticket-option-enhanced.selected {
+    border-color: #0d9488;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(234, 8, 12, 0.05) 100%);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+.ticket-option-enhanced.selected::before {
+    transform: scaleX(1);
+}
+
+.custom-radio {
+    appearance: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 50%;
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.ticket-content-enhanced {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+}
+
+.ticket-main-info {
+    flex: 1;
+    margin-right: 1rem;
+}
+
+.ticket-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.5rem;
+}
+
+.ticket-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #374151;
+    line-height: 1.4;
+}
+
+.ticket-price-tag {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0d9488;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(234, 8, 12, 0.1) 100%);
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.ticket-description {
+    color: #6b7280;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    margin-bottom: 0.75rem;
+}
+
+.ticket-validity {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #059669;
+    font-size: 0.8rem;
+    font-weight: 500;
+    background: linear-gradient(135deg, rgba(5, 150, 105, 0.1) 0%, rgba(4, 120, 87, 0.1) 100%);
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.375rem;
+    border: 1px solid rgba(5, 150, 105, 0.2);
+}
+
+.ticket-validity i {
+    font-size: 0.75rem;
+}
+
+.ticket-selection-indicator {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.radio-circle {
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 50%;
+    position: relative;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.ticket-option-enhanced:hover .radio-circle {
+    border-color: #0d9488;
+    transform: scale(1.1);
+}
+
+.ticket-option-enhanced.selected .radio-circle {
+    border-color: #0d9488;
+    background: #0d9488;
+}
+
+.ticket-option-enhanced.selected .radio-circle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 0.5rem;
+    height: 0.5rem;
+    background: white;
+    border-radius: 50%;
+    animation: scaleIn 0.2s ease-out;
+}
+
+@keyframes scaleIn {
+    from {
+        transform: translate(-50%, -50%) scale(0);
+    }
+    to {
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+.fare-summary {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 1rem;
+    padding: 2rem;
+    color: white;
+    box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.3), 0 10px 10px -5px rgba(37, 99, 235, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.fare-summary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="fare" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">💰</text></pattern></defs><rect width="100" height="100" fill="url(%23fare)"/></svg>');
+    opacity: 0.1;
+}
+
+.fare-content {
+    position: relative;
+    z-index: 10;
+}
+
+.btn-book {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.btn-book:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    background: #f9fafb;
+    transition: all 0.3s ease;
+}
+
+.info-item:hover {
+    background: #fef3c7;
+}
+
+.info-icon {
+    width: 2rem;
+    height: 2rem;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 0.875rem;
+    margin-right: 1rem;
+    flex-shrink: 0;
+}
+
+.stop-card {
+    border: 2px solid #e5e7eb;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    background: white;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+}
+
+.stop-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.stop-card:hover {
+    border-color: #0d9488;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.15);
+}
+
+.stop-card:hover::before {
+    transform: scaleX(1);
+}
+
+.stop-number {
+    width: 2rem;
+    height: 2rem;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 0.875rem;
+    margin-right: 1rem;
+    flex-shrink: 0;
+}
+
+.schedule-details {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(234, 8, 12, 0.1) 100%);
+    border: 1px solid #0d9488;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    color: #9a3412;
+}
+
+.stop-timing {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+    border: 1px solid #10b981;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    color: #065f46;
+}
+
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2rem;
+    }
+    
+    .modern-card {
+        padding: 1.5rem;
+    }
+    
+    .ticket-type-card {
+        padding: 1.5rem;
+    }
+    
+    .ticket-option-enhanced {
+        padding: 1rem;
+    }
+    
+    .ticket-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    
+    .ticket-name {
+        font-size: 1rem;
+    }
+    
+    .ticket-price-tag {
+        font-size: 1.1rem;
+        align-self: flex-start;
+    }
+    
+    .ticket-description {
+        font-size: 0.8rem;
+    }
+    
+    .ticket-validity {
+        font-size: 0.75rem;
+    }
+    
+    .fare-summary {
+        padding: 1.5rem;
+    }
+    
+    .stop-card {
+        padding: 0.75rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedFromStop = null;
+let selectedToStop = null;
+let currentPrice = 0;
+
+function updateFareDetails() {
+    console.log('Updating fare details...');
+    
+    // Get selected radio button instead of select
+    const selectedTicketType = document.querySelector('input[name="ticket_type"]:checked');
+    const fareDetailsDiv = document.getElementById('fare-details');
+    
+    console.log('Selected ticket type:', selectedTicketType);
+    
+    if (selectedTicketType && selectedTicketType.value) {
+        // Get data attributes from radio button
+        const price = selectedTicketType.getAttribute('data-price');
+        const name = selectedTicketType.getAttribute('data-name');
+        const validity = selectedTicketType.getAttribute('data-validity');
+        const description = selectedTicketType.getAttribute('data-description');
+        
+        console.log('Ticket type data:', { price, name, validity, description });
+        
+        // Update fare details display with null checks
+        const selectedTicketTypeElement = document.getElementById('selected-ticket-type');
+        const baseFareElement = document.getElementById('base-fare');
+        const ticketValidityElement = document.getElementById('ticket-validity');
+        
+        if (selectedTicketTypeElement) selectedTicketTypeElement.textContent = name;
+        if (baseFareElement) baseFareElement.textContent = '₹' + price;
+        if (ticketValidityElement) ticketValidityElement.textContent = validity === 'N/A' ? 'Single Journey' : validity + ' days';
+        
+        // Calculate dynamic price if stops are selected
+        if (selectedFromStop && selectedToStop) {
+            calculateDynamicPrice();
+        } else {
+            const totalAmountElement = document.getElementById('total-amount');
+            if (totalAmountElement) totalAmountElement.textContent = '₹' + price;
+        }
+        
+        // Show fare details
+        if (fareDetailsDiv) {
+            fareDetailsDiv.classList.remove('hidden');
+        }
+    } else {
+        console.log('No ticket type selected');
+        // Hide fare details if no ticket type selected
+        if (fareDetailsDiv) {
+            fareDetailsDiv.classList.add('hidden');
+        }
+    }
+}
+
+function selectStop(stopId, stopType) {
+    console.log(`selectStop called with stopId: ${stopId}, stopType: ${stopType}`);
+    
+    // Try to get stop element, but don't fail if it doesn't exist
+    let stopData = null;
+    const stopElement = document.getElementById(`stop-${stopId}`);
+    
+    if (stopElement) {
+        try {
+            stopData = JSON.parse(stopElement.getAttribute('data-stop'));
+        } catch (e) {
+            console.warn('Could not parse stop data from element, falling back to option text');
+            // Fallback: get data from the select option
+            const selectElement = document.getElementById(stopType === 'from' ? 'from_stop' : 'to_stop');
+            if (selectElement) {
+                const selectedOption = selectElement.querySelector(`option[value="${stopId}"]`);
+                if (selectedOption) {
+                    const optionText = selectedOption.textContent;
+                    const stopOrderMatch = optionText.match(/Stop (\d+)/);
+                    stopData = {
+                        id: stopId,
+                        name: optionText.replace(/\s*\(Stop \d+\)/, ''),
+                        stop_order: stopOrderMatch ? parseInt(stopOrderMatch[1]) : 0
+                    };
+                }
+            }
+        }
+    } else {
+        // Fallback: get data from the select option
+        console.log('Stop element not found, using fallback method');
+        const selectElement = document.getElementById(stopType === 'from' ? 'from_stop' : 'to_stop');
+        if (selectElement) {
+            const selectedOption = selectElement.querySelector(`option[value="${stopId}"]`);
+            if (selectedOption) {
+                const optionText = selectedOption.textContent;
+                const stopOrderMatch = optionText.match(/Stop (\d+)/);
+                stopData = {
+                    id: stopId,
+                    name: optionText.replace(/\s*\(Stop \d+\)/, ''),
+                    stop_order: stopOrderMatch ? parseInt(stopOrderMatch[1]) : 0
+                };
+            }
+        }
+    }
+    
+    if (!stopData) {
+        console.error('Could not get stop data for stopId:', stopId);
+        return;
+    }
+    
+    console.log('Stop data:', stopData);
+    
+    // Clear previous selection
+    document.querySelectorAll('.stop-selected').forEach(el => {
+        el.classList.remove('stop-selected');
+    });
+    
+    if (stopType === 'from') {
+        selectedFromStop = stopData;
+        document.getElementById('from_stop').value = stopId;
+        
+        // Mark as selected if element exists
+        if (stopElement) {
+            stopElement.classList.add('stop-selected');
+        }
+        document.getElementById('selected-from-stop').textContent = stopData.name;
+        
+        // Update to stop options (only stops after from stop)
+        updateToStopOptions();
+        
+    } else if (stopType === 'to') {
+        selectedToStop = stopData;
+        document.getElementById('to_stop').value = stopId;
+        
+        // Mark as selected if element exists
+        if (stopElement) {
+            stopElement.classList.add('stop-selected');
+        }
+        document.getElementById('selected-to-stop').textContent = stopData.name;
+    }
+    
+    // Calculate dynamic price if both stops are selected
+    if (selectedFromStop && selectedToStop) {
+        calculateDynamicPrice();
+    }
+    
+    // Update visual route
+    updateRouteVisual();
+}
+
+let isUpdatingToStop = false;
+
+function updateToStopOptions() {
+    // Prevent multiple simultaneous calls
+    if (isUpdatingToStop) {
+        console.log('updateToStopOptions already in progress, skipping...');
+        return;
+    }
+    
+    isUpdatingToStop = true;
+    
+    try {
+        const toStopSelect = document.getElementById('to_stop');
+        if (!toStopSelect) {
+            console.error('to_stop dropdown not found');
+            return;
+        }
+        
+        if (!selectedFromStop) {
+            console.log('No from stop selected, clearing to stop options');
+            toStopSelect.innerHTML = '<option value="">Select destination stop</option>';
+            return;
+        }
+        
+        const fromStopOrder = selectedFromStop.stop_order;
+        console.log('Updating to stop options from stop order:', fromStopOrder);
+        
+        // Clear and repopulate to stop options with proper clearing
+        toStopSelect.innerHTML = '<option value="">Select destination stop</option>';
+        
+        // Track added options to prevent duplicates
+        const addedOptions = new Set();
+        
+        // Try to use data-stop elements first
+        const dataStopElements = document.querySelectorAll('[data-stop]');
+        if (dataStopElements.length > 0) {
+            dataStopElements.forEach(el => {
+                try {
+                    const stopData = JSON.parse(el.getAttribute('data-stop'));
+                    if (stopData.stop_order > fromStopOrder) {
+                        // Check if option already exists
+                        if (!addedOptions.has(stopData.id)) {
+                            const option = document.createElement('option');
+                            option.value = stopData.id;
+                            option.textContent = `${stopData.name} (Stop ${stopData.stop_order})`;
+                            toStopSelect.appendChild(option);
+                            addedOptions.add(stopData.id);
+                            console.log('Added to stop option:', stopData.name);
+                        }
+                    } else if (stopData.stop_order <= fromStopOrder) {
+                        // Disable invalid stops
+                        el.classList.add('stop-invalid');
+                    }
+                } catch (e) {
+                    console.warn('Error parsing stop data from element:', e);
+                }
+            });
+        } else {
+            // Fallback: use from_stop select options as reference
+            console.log('No data-stop elements found, using fallback method');
+            const fromStopSelect = document.getElementById('from_stop');
+            if (fromStopSelect) {
+                const options = fromStopSelect.querySelectorAll('option[value]');
+                options.forEach(option => {
+                    if (option.value) {
+                        const optionText = option.textContent;
+                        const stopOrderMatch = optionText.match(/Stop (\d+)/);
+                        const stopOrder = stopOrderMatch ? parseInt(stopOrderMatch[1]) : 0;
+                        
+                        if (stopOrder > fromStopOrder && !addedOptions.has(option.value)) {
+                            const newOption = document.createElement('option');
+                            newOption.value = option.value;
+                            newOption.textContent = optionText;
+                            toStopSelect.appendChild(newOption);
+                            addedOptions.add(option.value);
+                            console.log('Added to stop option (fallback):', optionText);
+                        }
+                    }
+                });
+            }
+        }
+        
+        console.log('To stop options updated successfully');
+    } catch (error) {
+        console.error('Error updating to stop options:', error);
+    } finally {
+        isUpdatingToStop = false;
+    }
+}
+
+function calculateDynamicPrice() {
+    if (!selectedFromStop || !selectedToStop) return;
+    
+    const scheduleId = document.getElementById('schedule').value;
+    let url = `/api/get-stop-pricing/?from_stop=${selectedFromStop.id}&to_stop=${selectedToStop.id}`;
+    
+    if (scheduleId) {
+        url += `&schedule=${scheduleId}`;
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.price) {
+                currentPrice = data.price;
+                document.getElementById('total-amount').textContent = '₹' + data.price.toFixed(2);
+                document.getElementById('distance-info').textContent = `Distance: ${data.distance_km.toFixed(1)} km`;
+                document.getElementById('distance-info').classList.remove('hidden');
+            }
+        })
+        .catch(error => {
+            console.error('Error calculating price:', error);
+        });
+}
+
+function updateRouteVisual() {
+    const routeVisual = document.getElementById('route-visual');
+    const stops = routeVisual.querySelectorAll('.stop-point');
+    
+    stops.forEach(stop => {
+        const stopData = JSON.parse(stop.getAttribute('data-stop'));
+        stop.classList.remove('from-stop', 'to-stop', 'selected');
+        
+        if (selectedFromStop && stopData.id === selectedFromStop.id) {
+            stop.classList.add('from-stop', 'selected');
+        } else if (selectedToStop && stopData.id === selectedToStop.id) {
+            stop.classList.add('to-stop', 'selected');
+        }
+    });
+}
+
+function onScheduleChange() {
+    // Recalculate price when schedule changes
+    if (selectedFromStop && selectedToStop) {
+        calculateDynamicPrice();
+    }
+    updateScheduleDetails();
+}
+
+function updateScheduleDetails() {
+    const scheduleSelect = document.getElementById('schedule');
+    const selectedOption = scheduleSelect.options[scheduleSelect.selectedIndex];
+    
+    if (!selectedOption.value) {
+        document.getElementById('scheduleDetails').classList.add('hidden');
+        document.getElementById('stopTimingInfo').classList.add('hidden');
+        return;
+    }
+    
+    // Get schedule data from data attributes
+    const departureTime = selectedOption.getAttribute('data-departure');
+    const arrivalTime = selectedOption.getAttribute('data-arrival');
+    const busNumber = selectedOption.getAttribute('data-bus-number');
+    const fareType = selectedOption.getAttribute('data-fare-type');
+    
+    // Update schedule details display
+    document.getElementById('scheduleBusInfo').innerHTML = `
+        Bus ${busNumber} ${fareType !== 'standard' ? `(${fareType === 'premium' ? 'Premium' : 'Economy'})` : ''}
+    `;
+    
+    // Calculate and display journey duration
+    const departure = new Date(departureTime);
+    const arrival = new Date(arrivalTime);
+    const duration = arrival - departure;
+    const hours = Math.floor(duration / (1000 * 60 * 60));
+    const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
+    
+    document.getElementById('journeyDuration').textContent = 
+        hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+    
+    document.getElementById('scheduleDetails').classList.remove('hidden');
+    
+    // Update stop timing if stops are selected
+    if (selectedFromStop && selectedToStop) {
+        updateStopTiming(departure, arrival);
+    }
+    
+    // Update booking summary with overall journey info if no stops selected
+    if (!selectedFromStop || !selectedToStop) {
+        const formatTime = (date) => {
+            return date.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: true 
+            });
+        };
+        
+        document.getElementById('summary-boarding-time').textContent = formatTime(departure);
+        document.getElementById('summary-alighting-time').textContent = formatTime(arrival);
+        document.getElementById('summary-duration').textContent = 
+            hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+        
+        // Only show if fare details are visible
+        if (!document.getElementById('fare-details').classList.contains('hidden')) {
+            document.getElementById('bookingTimeInfo').classList.remove('hidden');
+        }
+    }
+}
+
+function updateStopTiming(departureTime, arrivalTime) {
+    if (!selectedFromStop || !selectedToStop || !departureTime || !arrivalTime) {
+        document.getElementById('stopTimingInfo').classList.add('hidden');
+        document.getElementById('bookingTimeInfo').classList.add('hidden');
+        return;
+    }
+    
+    const departure = new Date(departureTime);
+    const arrival = new Date(arrivalTime);
+    
+    // Calculate stop positions along the route
+    const totalStops = parseInt('{{ stops|length|default:"0" }}');
+    const fromStopOrder = selectedFromStop.stop_order;
+    const toStopOrder = selectedToStop.stop_order;
+    
+    // Calculate proportion of journey
+    const journeyProportion = (toStopOrder - fromStopOrder) / (totalStops - 1);
+    const boardingProportion = (fromStopOrder - 1) / (totalStops - 1);
+    
+    // Calculate times
+    const totalDuration = arrival - departure;
+    const boardingTime = new Date(departure.getTime() + (totalDuration * boardingProportion));
+    const alightingTime = new Date(departure.getTime() + (totalDuration * (boardingProportion + journeyProportion)));
+    
+    // Format times for display
+    const formatTime = (date) => {
+        return date.toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit',
+            hour12: true 
+        });
+    };
+    
+    // Update stop timing section
+    document.getElementById('boardingTime').textContent = formatTime(boardingTime);
+    document.getElementById('alightingTime').textContent = formatTime(alightingTime);
+    document.getElementById('stopTimingInfo').classList.remove('hidden');
+    
+    // Update booking summary
+    document.getElementById('summary-boarding-time').textContent = formatTime(boardingTime);
+    document.getElementById('summary-alighting-time').textContent = formatTime(alightingTime);
+    
+    // Calculate journey duration for selected stops
+    const selectedDuration = alightingTime - boardingTime;
+    const hours = Math.floor(selectedDuration / (1000 * 60 * 60));
+    const minutes = Math.floor((selectedDuration % (1000 * 60 * 60)) / (1000 * 60));
+    document.getElementById('summary-duration').textContent = 
+        hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+    
+    document.getElementById('bookingTimeInfo').classList.remove('hidden');
+}
+
+function selectStop(stopId, stopType) {
+    const stopElement = document.getElementById(`stop-${stopId}`);
+    const stopData = JSON.parse(stopElement.getAttribute('data-stop'));
+    
+    // Clear previous selection
+    document.querySelectorAll('.stop-selected').forEach(el => {
+        el.classList.remove('stop-selected');
+    });
+    
+    if (stopType === 'from') {
+        selectedFromStop = stopData;
+        document.getElementById('from_stop').value = stopId;
+        
+        // Mark as selected
+        stopElement.classList.add('stop-selected');
+        document.getElementById('selected-from-stop').textContent = stopData.name;
+        
+        // Update to stop options (only stops after from stop)
+        updateToStopOptions();
+        
+    } else if (stopType === 'to') {
+        selectedToStop = stopData;
+        document.getElementById('to_stop').value = stopId;
+        
+        // Mark as selected
+        stopElement.classList.add('stop-selected');
+        document.getElementById('selected-to-stop').textContent = stopData.name;
+    }
+    
+    // Calculate dynamic price if both stops are selected
+    if (selectedFromStop && selectedToStop) {
+        calculateDynamicPrice();
+    }
+    
+    // Update visual route
+    updateRouteVisual();
+    
+    // Update stop timing if schedule is selected
+    const scheduleSelect = document.getElementById('schedule');
+    const selectedOption = scheduleSelect.options[scheduleSelect.selectedIndex];
+    if (selectedOption.value) {
+        const departureTime = selectedOption.getAttribute('data-departure');
+        const arrivalTime = selectedOption.getAttribute('data-arrival');
+        updateStopTiming(departureTime, arrivalTime);
+    }
+}
+
+function onScheduleChange() {
+    // Recalculate price when schedule changes
+    if (selectedFromStop && selectedToStop) {
+        calculateDynamicPrice();
+    }
+    updateScheduleDetails();
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Booking form loaded, checking elements...');
+    
+    // Add event listener for schedule change
+    const scheduleSelect = document.getElementById('schedule');
+    if (scheduleSelect) {
+        scheduleSelect.addEventListener('change', onScheduleChange);
+    }
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- <div class="hero-section">
+    <div class="hero-content">
+        <h1 class="hero-title">
+            <i class="fas fa-ticket-alt mr-3"></i>Book Your Journey
+        </h1>
+        <p class="hero-subtitle">Select your stops and book your ticket with ease</p>
+    </div>
+</div> -->
+
+<div class="container mx-auto px-4">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Main Booking Content -->
+        <div class="lg:col-span-2">
+            <!-- Route Information -->
+            <div class="modern-card mb-6">
+                <h2 class="card-title">
+                    <div class="card-icon">
+                        <i class="fas fa-route"></i>
+                    </div>
+                    {{ route.name }}
+                </h2>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">From</p>
+                            <p class="font-semibold">{{ route.start_point }}</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-flag-checkered"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">To</p>
+                            <p class="font-semibold">{{ route.end_point }}</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-road"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">Distance</p>
+                            <p class="font-semibold">{{ route.distance }} km</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">Duration</p>
+                            <p class="font-semibold">{{ route.estimated_time }} min</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Route -->
+                <div class="route-visual mb-6" id="route-visual">
+                    <div class="flex justify-between items-center relative">
+                        {% for stop in stops %}
+                        <div class="stop-point w-12 h-12 bg-gray-400 rounded-full flex items-center justify-center text-white font-bold cursor-pointer"
+                             id="stop-{{ stop.id }}"
+                             data-stop='{"id": "{{ stop.id }}", "name": "{{ stop.name }}", "stop_order": {{ stop.stop_order }}}'
+                             onclick="selectStop('{{ stop.id }}', 'from')">
+                            {{ stop.stop_order }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Form -->
+            <form method="post" class="space-y-6" id="bookingForm" onsubmit="return validateBookingForm()">
+                {% csrf_token %}
+                
+                <!-- Stop Selection -->
+                <div class="modern-card mb-6">
+                    <h3 class="card-title">
+                        <div class="card-icon">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        Stop Selection
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label">
+                                <i class="fas fa-map-marker-alt mr-2 text-red-500"></i>Boarding Stop
+                            </label>
+                            <select name="from_stop" id="from_stop" required 
+                                    class="form-input"
+                                    onchange="selectStop(this.value, 'from')">
+                                <option value="">Select boarding stop</option>
+                                {% for stop in stops %}
+                                <option value="{{ stop.id }}">{{ stop.name }} (Stop {{ stop.stop_order }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="form-label">
+                                <i class="fas fa-flag-checkered mr-2 text-green-500"></i>Destination Stop
+                            </label>
+                            <select name="to_stop" id="to_stop" required 
+                                    class="form-input"
+                                    onchange="selectStop(this.value, 'to')">
+                                <option value="">Select destination stop</option>
+                                {% for stop in stops %}
+                                <option value="{{ stop.id }}">{{ stop.name }} (Stop {{ stop.stop_order }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Journey Details -->
+                <div class="modern-card">
+                    <h3 class="card-title">
+                        <div class="card-icon">
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        Journey Details
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label">Journey Date</label>
+                            <input type="date" name="journey_date" required 
+                                   min="{{ today|date:'Y-m-d' }}"
+                                   class="form-input">
+                        </div>
+                        
+                        <div>
+                            <label class="form-label">Schedule</label>
+                            <select name="schedule" id="schedule" 
+                                    class="form-input"
+                                    onchange="updateScheduleDetails()">
+                                <option value="">Select schedule (optional)</option>
+                                {% for schedule in schedules %}
+                                <option value="{{ schedule.id }}" 
+                                        data-departure="{{ schedule.departure_time|date:'Y-m-d H:i' }}"
+                                        data-arrival="{{ schedule.arrival_time|date:'Y-m-d H:i' }}"
+                                        data-bus-number="{{ schedule.bus.bus_number }}"
+                                        data-fare-type="{{ schedule.bus.fare_type }}">
+                                    {{ schedule.bus.bus_number }} - {{ schedule.departure_time|date:"H:i" }}
+                                    {% if schedule.bus.fare_type != 'standard' %}({{ schedule.bus.get_fare_type_display }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Schedule Details Display -->
+                    <div id="scheduleDetails" class="schedule-details mt-4 hidden">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-semibold text-teal-900">Schedule Details</h4>
+                                <div class="text-sm text-teal-700 mt-1">
+                                    <span id="scheduleBusInfo">--</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm text-teal-600">Journey Time</div>
+                                <div class="font-semibold text-teal-900" id="journeyDuration">--</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stop Timing Information -->
+                    <div id="stopTimingInfo" class="stop-timing mt-4 hidden">
+                        <h4 class="font-semibold text-green-900 mb-3">Stop Timing</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-map-marker-alt text-red-500 mr-3"></i>
+                                <div>
+                                    <div class="text-sm text-green-600">Boarding Time</div>
+                                    <div class="font-semibold text-green-900" id="boardingTime">--</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-flag-checkered text-green-500 mr-3"></i>
+                                <div>
+                                    <div class="text-sm text-green-600">Alighting Time</div>
+                                    <div class="font-semibold text-green-900" id="alightingTime">--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ticket Type -->
+                <div class="modern-card ticket-type-card">
+                    <h3 class="card-title">
+                        <div class="card-icon">
+                            <i class="fas fa-ticket-alt"></i>
+                        </div>
+                        Ticket Type
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        {% for ticket_type in ticket_types %}
+                        <label class="ticket-option-enhanced">
+                            <input type="radio" name="ticket_type" value="{{ ticket_type.id }}" required
+                                   data-price="{{ ticket_type.price }}" data-name="{{ ticket_type.name }}"
+                                   data-validity="{{ ticket_type.validity_days|default:'N/A' }}"
+                                   data-description="{{ ticket_type.description }}"
+                                   onchange="updateFareDetails()"
+                                   class="custom-radio">
+                            <div class="ticket-content-enhanced">
+                                <div class="ticket-main-info">
+                                    <div class="ticket-header">
+                                        <div class="ticket-name">{{ ticket_type.name }}</div>
+                                        <div class="ticket-price-tag">₹{{ ticket_type.price }}</div>
+                                    </div>
+                                    <div class="ticket-description">{{ ticket_type.description }}</div>
+                                    {% if ticket_type.validity_days %}
+                                    <div class="ticket-validity">
+                                        <i class="fas fa-clock"></i>
+                                        Valid for {{ ticket_type.validity_days }} days
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="ticket-selection-indicator">
+                                    <div class="radio-circle"></div>
+                                </div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Fare Details -->
+                <div id="fare-details" class="fare-summary hidden">
+                    <div class="fare-content">
+                        <h3 class="text-lg font-semibold mb-4">Booking Summary</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-teal-100 text-sm">Selected Route</p>
+                                <p class="font-semibold">
+                                    <span id="selected-from-stop">--</span> to <span id="selected-to-stop">--</span>
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-teal-100 text-sm">Ticket Type</p>
+                                <p class="font-semibold" id="selected-ticket-type">--</p>
+                            </div>
+                            <div>
+                                <p class="text-teal-100 text-sm">Base Fare</p>
+                                <p class="font-semibold" id="base-fare">₹0</p>
+                            </div>
+                            <div>
+                                <p class="text-teal-100 text-sm">Total Amount</p>
+                                <p class="text-2xl font-bold" id="total-amount">₹0</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Time Information -->
+                        <div id="bookingTimeInfo" class="mt-4 pt-4 border-t border-teal-400 hidden">
+                            <h4 class="text-md font-semibold mb-3">Journey Timing</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <p class="text-teal-100 text-sm">Boarding Time</p>
+                                    <p class="font-semibold" id="summary-boarding-time">--</p>
+                                </div>
+                                <div>
+                                    <p class="text-teal-100 text-sm">Alighting Time</p>
+                                    <p class="font-semibold" id="summary-alighting-time">--</p>
+                                </div>
+                                <div>
+                                    <p class="text-teal-100 text-sm">Journey Duration</p>
+                                    <p class="font-semibold" id="summary-duration">--</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="distance-info" class="mt-4 pt-4 border-t border-teal-400 hidden">
+                            <p class="text-teal-100 text-sm" id="distance-text">Distance: -- km</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-book">
+                    <i class="fas fa-ticket-alt"></i>
+                    Book Ticket
+                </button>
+            </form>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-6">
+            <!-- Route Information -->
+            <div class="modern-card">
+                <h3 class="card-title">
+                    <div class="card-icon">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    Route Information
+                </h3>
+                
+                <div class="space-y-3">
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-bus"></i>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Route:</span>
+                            <span class="ml-auto font-medium">{{ route.name }}</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-map-pin"></i>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Total Stops:</span>
+                            <span class="ml-auto font-medium">{{ stops|length }}</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-rupee-sign"></i>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Base Fare:</span>
+                            <span class="ml-auto font-medium">₹{{ route.base_fare }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- All Stops -->
+            <div class="modern-card">
+                <h3 class="card-title">
+                    <div class="card-icon">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    All Stops
+                </h3>
+                
+                <div class="space-y-2">
+                    {% for stop in stops %}
+                    <div class="stop-card"
+                         id="stop-card-{{ stop.id }}"
+                         data-stop='{"id": "{{ stop.id }}", "name": "{{ stop.name }}", "stop_order": {{ stop.stop_order }}}'
+                         onclick="selectStop('{{ stop.id }}', 'from')">
+                        <div class="flex items-center">
+                            <div class="stop-number">
+                                {{ stop.stop_order }}
+                            </div>
+                            <div class="flex-1">
+                                <p class="font-medium">{{ stop.name }}</p>
+                                <p class="text-xs text-gray-500">{{ stop.arrival_time_offset }} min from start</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function validateBookingForm() {
+    console.log('Validating booking form...');
+    
+    // Clear any previous error highlights
+    clearValidationErrors();
+    
+    // Get form elements
+    const fromStopElement = document.querySelector('select[name="from_stop"]');
+    const toStopElement = document.querySelector('select[name="to_stop"]');
+    const journeyDateElement = document.querySelector('input[name="journey_date"]');
+    const ticketTypeElement = document.querySelector('input[name="ticket_type"]:checked');
+    
+    console.log('Form elements found:', {
+        fromStopElement: !!fromStopElement,
+        toStopElement: !!toStopElement,
+        journeyDateElement: !!journeyDateElement,
+        ticketTypeElement: !!ticketTypeElement
+    });
+    
+    // Check if elements exist
+    if (!fromStopElement || !toStopElement || !journeyDateElement) {
+        console.error('Required form elements not found');
+        showError('Form is not properly loaded. Please refresh the page and try again.');
+        return false;
+    }
+    
+    // Get form values
+    const fromStop = fromStopElement.value.trim();
+    const toStop = toStopElement.value.trim();
+    const journeyDate = journeyDateElement.value.trim();
+    const ticketType = ticketTypeElement ? ticketTypeElement.value : null;
+    
+    console.log('Form values:', {
+        fromStop: `"${fromStop}"`,
+        toStop: `"${toStop}"`,
+        journeyDate: `"${journeyDate}"`,
+        ticketType: `"${ticketType}"`
+    });
+    
+    // Validation with visual feedback
+    let isValid = true;
+    let errorMessage = '';
+    
+    if (!fromStop || fromStop === '' || fromStop === 'Select boarding stop') {
+        markFieldInvalid(fromStopElement);
+        errorMessage += 'Please select a boarding stop.\n';
+        isValid = false;
+    }
+    
+    if (!toStop || toStop === '' || toStop === 'Select destination stop') {
+        markFieldInvalid(toStopElement);
+        errorMessage += 'Please select a destination stop.\n';
+        isValid = false;
+    }
+    
+    if (!journeyDate || journeyDate === '') {
+        markFieldInvalid(journeyDateElement);
+        errorMessage += 'Please select a journey date.\n';
+        isValid = false;
+    }
+    
+    if (!ticketType) {
+        errorMessage += 'Please select a ticket type.\n';
+        isValid = false;
+        // Highlight ticket type section
+        const ticketTypeSection = document.querySelector('#fare-details').closest('.bg-white');
+        if (ticketTypeSection) {
+            ticketTypeSection.style.border = '2px solid #ef4444';
+            ticketTypeSection.style.borderRadius = '0.5rem';
+        }
+    }
+    
+    if (fromStop && toStop && fromStop === toStop) {
+        markFieldInvalid(fromStopElement);
+        markFieldInvalid(toStopElement);
+        errorMessage += 'Boarding and destination stops cannot be the same.\n';
+        isValid = false;
+    }
+    
+    if (!isValid) {
+        console.error('Validation failed:', errorMessage);
+        showError(errorMessage.trim());
+        // Scroll to first error field
+        const firstInvalid = document.querySelector('.is-invalid');
+        if (firstInvalid) {
+            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            firstInvalid.focus();
+        }
+        return false;
+    }
+    
+    console.log('Form validation passed, submitting...');
+    return true;
+}
+
+function markFieldInvalid(element) {
+    if (element) {
+        element.classList.add('is-invalid');
+        element.style.borderColor = '#ef4444';
+        element.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.2)';
+    }
+}
+
+function clearValidationErrors() {
+    // Remove error styling from all fields
+    document.querySelectorAll('.is-invalid').forEach(el => {
+        el.classList.remove('is-invalid');
+        el.style.borderColor = '';
+        el.style.boxShadow = '';
+    });
+    
+    // Remove error styling from ticket type section
+    const ticketTypeSection = document.querySelector('#fare-details').closest('.bg-white');
+    if (ticketTypeSection) {
+        ticketTypeSection.style.border = '';
+        ticketTypeSection.style.borderRadius = '';
+    }
+}
+
+function showError(message) {
+    // Remove existing error alerts
+    document.querySelectorAll('.validation-error').forEach(el => el.remove());
+    
+    // Create error alert
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'validation-error bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4';
+    errorDiv.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            <span>${message}</span>
+        </div>
+    `;
+    
+    // Insert at the top of the form
+    const form = document.getElementById('bookingForm');
+    if (form) {
+        form.insertBefore(errorDiv, form.firstChild);
+        // Auto-scroll to error
+        errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+        // Fallback to alert
+        alert(message);
+    }
+}
+
+// Add debugging on page load
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Booking form loaded, checking elements...');
+    
+    const fromStopElement = document.querySelector('select[name="from_stop"]');
+    const toStopElement = document.querySelector('select[name="to_stop"]');
+    const journeyDateElement = document.querySelector('input[name="journey_date"]');
+    const ticketTypeElements = document.querySelectorAll('input[name="ticket_type"]');
+    const form = document.getElementById('bookingForm');
+    
+    console.log('Elements on page load:', {
+        fromStopElement: !!fromStopElement,
+        toStopElement: !!toStopElement,
+        journeyDateElement: !!journeyDateElement,
+        ticketTypeElements: ticketTypeElements.length,
+        form: !!form
+    });
+    
+    // Set minimum date to today
+    if (journeyDateElement) {
+        const today = new Date().toISOString().split('T')[0];
+        journeyDateElement.min = today;
+    }
+    
+    // Add submit event listener as backup to onsubmit
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            console.log('Form submit event triggered');
+            if (!validateBookingForm()) {
+                console.log('Validation failed, preventing form submission');
+                event.preventDefault();
+                event.stopPropagation();
+                return false;
+            }
+            console.log('Validation passed, allowing form submission');
+            return true;
+        });
+    }
+    
+    // Add change listeners to clear errors when user fixes fields
+    [fromStopElement, toStopElement, journeyDateElement].forEach(element => {
+        if (element) {
+            element.addEventListener('change', function() {
+                if (this.value && this.value.trim() !== '') {
+                    this.classList.remove('is-invalid');
+                    this.style.borderColor = '';
+                    this.style.boxShadow = '';
+                }
+            });
+        }
+    });
+    
+    // Add change listener for ticket type
+    ticketTypeElements.forEach(element => {
+        element.addEventListener('change', function() {
+            const ticketTypeSection = document.querySelector('#fare-details').closest('.bg-white');
+            if (ticketTypeSection) {
+                ticketTypeSection.style.border = '';
+            }
+        });
+    });
+    
+    // Enhanced ticket type selection functionality
+    const ticketOptions = document.querySelectorAll('.ticket-option-enhanced');
+    const customRadios = document.querySelectorAll('.custom-radio');
+    
+    // Handle ticket option selection
+    ticketOptions.forEach(option => {
+        option.addEventListener('click', function() {
+            // Remove selected class from all options
+            ticketOptions.forEach(opt => opt.classList.remove('selected'));
+            
+            // Add selected class to clicked option
+            this.classList.add('selected');
+            
+            // Check the radio button
+            const radio = this.querySelector('.custom-radio');
+            if (radio) {
+                radio.checked = true;
+            }
+            
+            // Trigger fare details update
+            updateFareDetails();
+        });
+    });
+    
+    // Handle radio button changes
+    customRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            // Remove selected class from all options
+            ticketOptions.forEach(opt => opt.classList.remove('selected'));
+            
+            // Add selected class to parent option
+            const parentOption = this.closest('.ticket-option-enhanced');
+            if (parentOption) {
+                parentOption.classList.add('selected');
+            }
+        });
+    });
+    
+    // Initialize selected state on page load
+    const checkedRadio = document.querySelector('.custom-radio:checked');
+    if (checkedRadio) {
+        const parentOption = checkedRadio.closest('.ticket-option-enhanced');
+        if (parentOption) {
+            parentOption.classList.add('selected');
+        }
+    }
+});
+</script>
+{% endblock %}

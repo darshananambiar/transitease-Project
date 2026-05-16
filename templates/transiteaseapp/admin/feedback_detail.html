@@ -1,0 +1,459 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Feedback Detail - TransitEase Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 2rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="feedback" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">⭐</text></pattern></defs><rect width="100" height="100" fill="url(%23feedback)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.detail-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    border-top: 4px solid #0d9488;
+    transition: all 0.3s ease;
+}
+
+.detail-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.card-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0d948851;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.card-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1rem;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.detail-item:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    font-weight: 600;
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+.detail-value {
+    font-weight: 600;
+    color: #0d948851;
+}
+
+.rating-display {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.rating-stars {
+    color: #0d9488;
+    font-size: 1.25rem;
+}
+
+.rating-number {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0d948851;
+}
+
+.status-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-new {
+    background: #dbeafe;
+    color: #115e59;
+}
+
+.status-reviewed {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-responded {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-resolved {
+    background: #0f766ee7eb;
+    color: #0d948851;
+}
+
+.priority-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.priority-urgent {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.priority-high {
+    background: #fed7aa;
+    color: #9a3412;
+}
+
+.priority-medium {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.priority-low {
+    background: #0f766ee7eb;
+    color: #0d948851;
+}
+
+.comments-section {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    border-top: 4px solid #0d9488;
+    margin-bottom: 2rem;
+}
+
+.comment-box {
+    background: #f9fafb;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    border-left: 4px solid #0d9488;
+}
+
+.comment-text {
+    color: #0d948851;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+}
+
+.comment-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.response-section {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    border-top: 4px solid #10b981;
+}
+
+.response-box {
+    background: #f0fdf4;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    border-left: 4px solid #10b981;
+}
+
+.response-text {
+    color: #0d948851;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+}
+
+.response-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+.btn-action {
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    border: none;
+}
+
+.btn-respond {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+}
+
+.btn-respond:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.btn-back {
+    background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+    color: white;
+}
+
+.btn-back:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.no-response {
+    text-align: center;
+    padding: 2rem;
+    color: #6b7280;
+}
+
+.no-response i {
+    font-size: 2rem;
+    color: #d1d5db;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+    }
+    
+    .btn-action {
+        justify-content: center;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+    <div class="hero-section">
+        <div class="hero-content">
+            <h1 class="text-3xl font-bold mb-2">Feedback Detail</h1>
+            <p class="text-lg opacity-90">Review and manage passenger feedback</p>
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-card">
+            <h2 class="card-title">
+                <div class="card-icon">
+                    <i class="fas fa-user"></i>
+                </div>
+                Passenger Information
+            </h2>
+            
+            <div class="detail-item">
+                <span class="detail-label">Name</span>
+                <span class="detail-value">{{ feedback.user.get_full_name|default:feedback.user.username }}</span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">Username</span>
+                <span class="detail-value">{{ feedback.user.username }}</span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">Email</span>
+                <span class="detail-value">{{ feedback.user.email|default:"Not provided" }}</span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">Phone</span>
+                <span class="detail-value">{{ feedback.user.phone|default:"Not provided" }}</span>
+            </div>
+        </div>
+
+        <div class="detail-card">
+            <h2 class="card-title">
+                <div class="card-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                Feedback Details
+            </h2>
+            
+            <div class="detail-item">
+                <span class="detail-label">Rating</span>
+                <span class="detail-value">
+                    <div class="rating-display">
+                        <div class="rating-stars">
+                            {% for i in ''|center:feedback.rating %}⭐{% endfor %}
+                        </div>
+                        <div class="rating-number">{{ feedback.rating }}/5</div>
+                    </div>
+                </span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">Priority</span>
+                <span class="detail-value">
+                    <span class="priority-badge priority-{{ feedback.priority }}">
+                        {{ feedback.get_priority_display }}
+                    </span>
+                </span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">Status</span>
+                <span class="detail-value">
+                    <span class="status-badge status-{{ feedback.status }}">
+                        {{ feedback.get_status_display }}
+                    </span>
+                </span>
+            </div>
+            
+            <div class="detail-item">
+                <span class="detail-label">Submitted</span>
+                <span class="detail-value">{{ feedback.created_at|date:"M d, Y g:i A" }}</span>
+            </div>
+            
+            {% if feedback.ticket %}
+            <div class="detail-item">
+                <span class="detail-label">Related Ticket</span>
+                <span class="detail-value">
+                    <a href="{% url 'ticket_detail' feedback.ticket.booking_id %}" class="text-teal-600 hover:text-teal-800">
+                        {{ feedback.ticket.booking_id }}
+                    </a>
+                </span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if feedback.comments %}
+    <div class="comments-section">
+        <h2 class="card-title">
+            <div class="card-icon">
+                <i class="fas fa-comment"></i>
+            </div>
+            Passenger Comments
+        </h2>
+        
+        <div class="comment-box">
+            <div class="comment-text">
+                {{ feedback.comments|linebreaks }}
+            </div>
+            <div class="comment-meta">
+                <span>Submitted by {{ feedback.user.get_full_name|default:feedback.user.username }}</span>
+                <span>{{ feedback.created_at|date:"M d, Y g:i A" }}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if feedback.admin_response %}
+    <div class="response-section">
+        <h2 class="card-title">
+            <div class="card-icon">
+                <i class="fas fa-reply"></i>
+            </div>
+            Admin Response
+        </h2>
+        
+        <div class="response-box">
+            <div class="response-text">
+                {{ feedback.admin_response|linebreaks }}
+            </div>
+            <div class="response-meta">
+                <span>Responded by {{ feedback.responded_by.get_full_name|default:feedback.responded_by.username }}</span>
+                <span>{{ feedback.responded_at|date:"M d, Y g:i A" }}</span>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="response-section">
+        <div class="no-response">
+            <i class="fas fa-comment-slash"></i>
+            <h3 class="text-xl font-semibold mb-2">No Response Yet</h3>
+            <p>This feedback hasn't been responded to yet.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="action-buttons">
+        {% if not feedback.admin_response %}
+            <a href="{% url 'admin_feedback_respond' feedback.feedback_id %}" class="btn-action btn-respond">
+                <i class="fas fa-reply"></i> Respond to Feedback
+            </a>
+        {% endif %}
+        
+        <a href="{% url 'admin_feedback_list' %}" class="btn-action btn-back">
+            <i class="fas fa-arrow-left"></i> Back to List
+        </a>
+    </div>
+</div>
+{% endblock %}

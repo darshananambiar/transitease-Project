@@ -1,0 +1,587 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Driver Profile - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Hero Section */
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="driver" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">👨‍✈️</text></pattern></defs><rect width="100" height="100" fill="url(%23driver)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+}
+
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+}
+
+.profile-photo-container {
+    position: relative;
+}
+
+.profile-photo {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 5px solid rgba(255,255,255,0.3);
+    background: white;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    transition: transform 0.3s ease;
+}
+
+.profile-photo:hover {
+    transform: scale(1.05);
+}
+
+.profile-status {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    background: #10b981;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 2px solid white;
+}
+
+.profile-info h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.profile-info p {
+    font-size: 1.125rem;
+    opacity: 0.9;
+    margin-bottom: 0.25rem;
+}
+
+/* Modern Cards */
+.modern-card {
+    background: white;
+    border: 1px solid #0f766e;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    margin-bottom: 2rem;
+}
+
+.modern-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.modern-card:hover::before {
+    transform: scaleX(1);
+}
+
+.modern-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.card-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.card-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.2rem;
+}
+
+/* Info Grid */
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+.info-item {
+    padding: 1rem;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(37, 99, 235, 0.05) 100%);
+    border-radius: 0.75rem;
+    border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.info-item label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #6b7280;
+    margin-bottom: 0.25rem;
+}
+
+.info-item span {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #374151;
+}
+
+/* Assignment Info */
+.assignment-info {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(37, 99, 235, 0.05) 100%);
+    border-radius: 1rem;
+    border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.bus-details h3 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 0.5rem;
+}
+
+.bus-details p {
+    color: #6b7280;
+    margin-bottom: 0.25rem;
+}
+
+.bus-icon {
+    font-size: 3rem;
+    color: #0d9488;
+    opacity: 0.7;
+}
+
+/* Routes Grid */
+.routes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.route-card {
+    padding: 1.5rem;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(37, 99, 235, 0.05) 100%);
+    border-radius: 1rem;
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    transition: all 0.3s ease;
+}
+
+.route-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.15);
+}
+
+.route-card h4 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #115e59;
+    margin-bottom: 0.5rem;
+}
+
+.route-card p {
+    color: #3730a3;
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.stat-item {
+    text-align: center;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(37, 99, 235, 0.05) 100%);
+    border-radius: 1rem;
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.15);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #0d9488;
+    margin-bottom: 0.5rem;
+    line-height: 1;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+/* Schedule Items */
+.schedule-item {
+    padding: 1rem;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(5, 150, 105, 0.05) 100%);
+    border-radius: 0.75rem;
+    border-left: 4px solid #10b981;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+}
+
+.schedule-item:hover {
+    transform: translateX(4px);
+    box-shadow: 0 4px 15px -3px rgba(16, 185, 129, 0.1);
+}
+
+.schedule-time {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #059669;
+    margin-bottom: 0.25rem;
+}
+
+.schedule-route {
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.25rem;
+}
+
+.schedule-details {
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+/* Empty States */
+.no-assignment, .no-routes {
+    text-align: center;
+    padding: 2rem;
+    color: #6b7280;
+    font-style: italic;
+}
+
+/* Performance Badge */
+.performance-badge {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 1rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.performance-badge.excellent {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+    color: #059669;
+    border: 1px solid #10b981;
+}
+
+.performance-badge.good {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+    color: #0d9488;
+    border: 1px solid #14b8a6;
+}
+
+.performance-badge.average {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+    color: #0d9488;
+    border: 1px solid #14b8a6;
+}
+
+.performance-badge.poor {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+    color: #0d9488;
+    border: 1px solid #14b8a6;
+    color: #dc2626;
+    border: 1px solid #ef4444;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .profile-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 2rem;
+    }
+    
+    .profile-info h1 {
+        font-size: 2rem;
+    }
+    
+    .assignment-info {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .routes-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container mx-auto px-4">
+        <div class="hero-content">
+            <div class="profile-header">
+                <div class="profile-photo-container">
+                    <img src="{{ driver_profile.user.profile_photo.url|default:'/static/images/default-avatar.png' }}" alt="Profile Photo" class="profile-photo">
+                    <div class="profile-status">Active Driver</div>
+                </div>
+                <div class="profile-info">
+                    <h1>{{ driver_profile.user.get_full_name|default:driver_profile.user.username }}</h1>
+                    <p>Driver ID: {{ driver_profile.license_number }}</p>
+                    <p>{{ driver_profile.user.phone|default:"No phone number" }}</p>
+                    <p>{{ driver_profile.user.address|default:"No address provided" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mx-auto px-4">
+    <!-- License & Experience Information -->
+    <div class="modern-card">
+        <h2 class="card-title">
+            <div class="card-icon">
+                <i class="fas fa-id-card"></i>
+            </div>
+            License & Experience
+        </h2>
+        <div class="info-grid">
+            <div class="info-item">
+                <label>License Number</label>
+                <span>{{ driver_profile.license_number }}</span>
+            </div>
+            <div class="info-item">
+                <label>License Type</label>
+                <span>{{ driver_profile.get_license_type_display }}</span>
+            </div>
+            <div class="info-item">
+                <label>Years of Experience</label>
+                <span>{{ driver_profile.years_of_experience }} years</span>
+            </div>
+            <div class="info-item">
+                <label>License Expiry</label>
+                <span>{{ driver_profile.license_expiry|date:"M d, Y" }}</span>
+            </div>
+            {% if driver_profile.emergency_contact %}
+            <div class="info-item">
+                <label>Emergency Contact</label>
+                <span>{{ driver_profile.emergency_contact }}</span>
+            </div>
+            {% endif %}
+            {% if driver_profile.emergency_phone %}
+            <div class="info-item">
+                <label>Emergency Phone</label>
+                <span>{{ driver_profile.emergency_phone }}</span>
+            </div>
+            {% endif %}
+            <div class="info-item">
+                <label>Date Joined</label>
+                <span>{{ driver_profile.date_joined|date:"M d, Y" }}</span>
+            </div>
+            {% if driver_profile.certifications %}
+            <div class="info-item">
+                <label>Certifications</label>
+                <span>{{ driver_profile.certifications }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Current Assignment -->
+    <div class="modern-card">
+        <h2 class="card-title">
+            <div class="card-icon">
+                <i class="fas fa-bus"></i>
+            </div>
+            Current Assignment
+        </h2>
+        {% if current_bus %}
+        <div class="assignment-info">
+            <div class="bus-details">
+                <h3>{{ current_bus.bus_number }}</h3>
+                <p>{{ current_bus.bus_type }} • {{ current_bus.license_plate }}</p>
+                <p>Capacity: {{ current_bus.capacity }} passengers</p>
+                <p>Status: {{ current_bus.get_status_display|title }}</p>
+            </div>
+            <div class="bus-icon">
+                <i class="fas fa-bus"></i>
+            </div>
+        </div>
+        {% else %}
+        <div class="no-assignment">
+            <i class="fas fa-bus-slash" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i>
+            No bus currently assigned
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Today's Schedule -->
+    {% if today_schedule %}
+    <div class="modern-card">
+        <h2 class="card-title">
+            <div class="card-icon">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            Today's Schedule
+        </h2>
+        {% for schedule in today_schedule %}
+        <div class="schedule-item">
+            <div class="schedule-time">{{ schedule.departure_time|date:"H:i" }}</div>
+            <div class="schedule-route">{{ schedule.route.name }}</div>
+            <div class="schedule-details">
+                {{ schedule.route.start_point }} to {{ schedule.route.end_point }} • 
+                Bus: {{ schedule.bus.bus_number }} • 
+                {{ schedule.route.distance }}km
+            </div>
+        </div>
+        {% empty %}
+        <div class="no-assignment">
+            <i class="fas fa-calendar-times" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i>
+            No schedules for today
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Assigned Routes -->
+    <div class="modern-card">
+        <h2 class="card-title">
+            <div class="card-icon">
+                <i class="fas fa-route"></i>
+            </div>
+            Assigned Routes
+        </h2>
+        {% if assigned_routes %}
+        <div class="routes-grid">
+            {% for route in assigned_routes %}
+            <div class="route-card">
+                <h4>{{ route.name }}</h4>
+                <p>{{ route.start_point }} to {{ route.end_point }}</p>
+                <p>Distance: {{ route.distance }}km • Time: {{ route.estimated_time }}mins</p>
+                <p>Fare: ₹{{ route.base_fare }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-routes">
+            <i class="fas fa-route" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i>
+            No routes currently assigned
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Performance Statistics -->
+    <div class="modern-card">
+        <h2 class="card-title">
+            <div class="card-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            Performance Statistics
+        </h2>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-number">{{ total_completed_trips }}</div>
+                <div class="stat-label">Completed Trips</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">{{ driver_profile.total_passengers_served }}</div>
+                <div class="stat-label">Passengers Served</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">{{ driver_profile.average_rating|default:"N/A" }}</div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">{{ total_delay_reports }}</div>
+                <div class="stat-label">Delay Reports</div>
+            </div>
+        </div>
+        
+        <!-- On-time Performance -->
+        <div style="margin-top: 2rem; text-align: center;">
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: #374151; margin-bottom: 1rem;">On-time Performance</h3>
+            <div class="performance-badge {% if on_time_performance >= 95 %}excellent{% elif on_time_performance >= 85 %}good{% elif on_time_performance >= 70 %}average{% else %}poor{% endif %}">
+                {{ on_time_performance }}% On-time
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    {% if recent_trips %}
+    <div class="modern-card">
+        <h2 class="card-title">
+            <div class="card-icon">
+                <i class="fas fa-history"></i>
+            </div>
+            Recent Completed Trips
+        </h2>
+        <div class="space-y-3">
+            {% for trip in recent_trips %}
+            <div class="schedule-item">
+                <div class="schedule-time">{{ trip.departure_time|date:"M d, Y H:i" }}</div>
+                <div class="schedule-route">{{ trip.route.name }}</div>
+                <div class="schedule-details">
+                    Bus: {{ trip.bus.bus_number }} • {{ trip.route.start_point }} to {{ trip.route.end_point }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

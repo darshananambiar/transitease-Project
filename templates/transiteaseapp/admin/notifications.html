@@ -1,0 +1,499 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Notifications - TransitEase Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Hero Section */
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="notification" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">🔔</text></pattern></defs><rect width="100" height="100" fill="url(%23notification)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    opacity: 0.9;
+    margin-bottom: 0;
+}
+
+/* Modern Cards */
+.modern-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.modern-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.modern-card:hover::before {
+    transform: scaleX(1);
+}
+
+.modern-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Stats Cards */
+.stat-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #0d9488;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+/* Filter Tabs */
+.filter-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid #f3f4f6;
+}
+
+.filter-tab {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    background: none;
+    color: #6b7280;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.filter-tab:hover {
+    color: #0d9488;
+}
+
+.filter-tab.active {
+    color: #0d9488;
+    border-bottom-color: #0d9488;
+}
+
+/* Notification Items */
+.notification-item {
+    border-left: 4px solid #0d9488;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(234, 8, 12, 0.05) 100%);
+    border-radius: 0 1rem 1rem 0;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.notification-item:hover {
+    transform: translateX(4px);
+    box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.1);
+}
+
+.notification-item.unread {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(234, 8, 12, 0.1) 100%);
+    border-left-color: #0f766e;
+}
+
+.notification-item.read {
+    opacity: 0.8;
+    border-left-color: #9ca3af;
+}
+
+.notification-type {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.notification-type.delay {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.1) 100%);
+    color: #d97706;
+}
+
+.notification-type.emergency {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.1) 100%);
+    color: #dc2626;
+}
+
+.notification-type.general {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+    color: #0d9488;
+}
+
+.notification-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 0.5rem;
+}
+
+.notification-message {
+    color: #6b7280;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    margin-bottom: 1rem;
+}
+
+.notification-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+
+.notification-time {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Priority Badges */
+.priority-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.priority-badge.urgent {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.1) 100%);
+    color: #dc2626;
+}
+
+.priority-badge.high {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.1) 100%);
+    color: #d97706;
+}
+
+.priority-badge.medium {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+    color: #0d9488;
+}
+
+.priority-badge.low {
+    background: linear-gradient(135deg, rgba(107, 114, 128, 0.1) 0%, rgba(55, 65, 81, 0.1) 100%);
+    color: #374151;
+}
+
+/* Button Styling */
+.btn-primary {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.3);
+    text-decoration: none;
+    color: white;
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #6b7280 0%, #374151 100%);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-secondary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(107, 114, 128, 0.3);
+    text-decoration: none;
+    color: white;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #6b7280;
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.empty-state-text {
+    font-size: 1.125rem;
+    margin-bottom: 0.5rem;
+}
+
+.empty-state-subtext {
+    font-size: 0.875rem;
+    color: #9ca3af;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2rem;
+    }
+    
+    .modern-card {
+        padding: 1.5rem;
+    }
+    
+    .notification-item {
+        padding: 1rem;
+    }
+    
+    .notification-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    
+    .filter-tabs {
+        flex-wrap: wrap;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container mx-auto px-4">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                <i class="fas fa-bell mr-3"></i>Notifications
+            </h1>
+            <p class="hero-subtitle">Monitor and manage system notifications</p>
+        </div>
+    </div>
+</div>
+
+<div class="container mx-auto px-4">
+    <!-- Stats Overview -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="stat-card">
+            <div class="stat-number">{{ total_notifications }}</div>
+            <div class="stat-label">Total Notifications</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ unread_notifications }}</div>
+            <div class="stat-label">Unread</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ delay_notifications }}</div>
+            <div class="stat-label">Delay Reports</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ total_notifications|add:'-'|add:unread_notifications }}</div>
+            <div class="stat-label">Read</div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="modern-card mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-900 mb-1">All Notifications</h2>
+            <div class="flex gap-2">
+                {% if unread_notifications > 0 %}
+                    <a href="{% url 'mark_all_notifications_read' %}" class="btn-secondary">
+                        <i class="fas fa-check-double"></i>Mark All Read
+                    </a>
+                {% endif %}
+                <a href="{% url 'admin_dashboard' %}" class="btn-primary">
+                    <i class="fas fa-home"></i>Dashboard
+                </a>
+            </div>
+        </div>
+        
+        <div class="filter-tabs">
+            <a href="?type=" class="filter-tab {% if not current_type %}active{% endif %}">
+                <i class="fas fa-list mr-2"></i>All
+            </a>
+            <a href="?type=delay" class="filter-tab {% if current_type == 'delay' %}active{% endif %}">
+                <i class="fas fa-clock mr-2"></i>Delays
+            </a>
+            <a href="?type=emergency" class="filter-tab {% if current_type == 'emergency' %}active{% endif %}">
+                <i class="fas fa-exclamation-triangle mr-2"></i>Emergency
+            </a>
+            <a href="?type=general" class="filter-tab {% if current_type == 'general' %}active{% endif %}">
+                <i class="fas fa-info-circle mr-2"></i>General
+            </a>
+        </div>
+    </div>
+
+    <!-- Notifications List -->
+    <div class="modern-card">
+        {% if notifications %}
+            <div class="space-y-4">
+                {% for notification_recipient in notifications %}
+                    {% with notification=notification_recipient.notification %}
+                    <div class="notification-item {% if notification_recipient.status == 'sent' %}unread{% else %}read{% endif %}">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="notification-type {{ notification.notification_type }}">
+                                        {% if notification.notification_type == 'delay' %}
+                                            <i class="fas fa-clock mr-1"></i>Bus Delay
+                                        {% elif notification.notification_type == 'emergency' %}
+                                            <i class="fas fa-exclamation-triangle mr-1"></i>Emergency
+                                        {% else %}
+                                            <i class="fas fa-info-circle mr-1"></i>General
+                                        {% endif %}
+                                    </span>
+                                    <span class="priority-badge {{ notification.priority }}">
+                                        {{ notification.priority|title }}
+                                    </span>
+                                </div>
+                                
+                                <h3 class="notification-title">{{ notification.title }}</h3>
+                                <p class="notification-message">{{ notification.message }}</p>
+                                
+                                {% if notification.related_schedule %}
+                                <div class="bg-teal-50 border border-teal-200 rounded-lg p-3 mb-3">
+                                    <p class="text-sm text-teal-800">
+                                        <i class="fas fa-bus mr-2"></i>
+                                        <strong>Route:</strong> {{ notification.related_schedule.route.name }}<br>
+                                        <strong>Bus:</strong> {{ notification.related_schedule.bus.bus_number }}<br>
+                                        <strong>Driver:</strong> {{ notification.related_schedule.assigned_driver.username }}<br>
+                                        <strong>Departure:</strong> {{ notification.related_schedule.departure_time|date:"H:i" }}
+                                        {% if notification.related_delay_report %}
+                                        <br><strong>Delay:</strong> {{ notification.related_delay_report.delay_minutes }} minutes
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                {% endif %}
+                                
+                                <div class="notification-meta">
+                                    <div class="notification-time">
+                                        <i class="fas fa-clock"></i>
+                                        {{ notification_recipient.sent_at|date:"M d, Y H:i" }}
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-gray-500">
+                                            <i class="fas fa-user mr-1"></i>{{ notification.created_by.username }}
+                                        </span>
+                                        {% if notification_recipient.status == 'sent' %}
+                                            <span class="text-teal-600 font-medium">
+                                                <i class="fas fa-circle text-xs mr-1"></i>Unread
+                                            </span>
+                                        {% else %}
+                                            <span class="text-gray-500">
+                                                <i class="fas fa-check-circle mr-1"></i>Read
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="ml-4">
+                                {% if notification_recipient.status == 'sent' %}
+                                    <form method="post" action="{% url 'mark_notification_read' notification.notification_id %}" class="inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-primary text-sm">
+                                            <i class="fas fa-check"></i>Mark Read
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fas fa-bell-slash empty-state-icon"></i>
+                <h3 class="empty-state-text">No Notifications Found</h3>
+                <p class="empty-state-subtext">
+                    {% if current_type %}
+                        No {{ current_type }} notifications available.
+                    {% else %}
+                        No notifications available.
+                    {% endif %}
+                </p>
+                <a href="{% url 'admin_dashboard' %}" class="btn-primary mt-4">
+                    <i class="fas fa-home"></i>Back to Dashboard
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

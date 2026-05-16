@@ -1,0 +1,611 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Manual Bus Tracking - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="tracking" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">📍</text></pattern></defs><rect width="100" height="100" fill="url(%23tracking)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+}
+
+.hero-content h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.hero-content p {
+    font-size: 1.125rem;
+    opacity: 0.9;
+}
+
+.modern-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.modern-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.modern-card:hover::before {
+    transform: scaleX(1);
+}
+
+.modern-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(37, 99, 235, 0.15);
+}
+
+.card-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.card-title i {
+    width: 2rem;
+    height: 2rem;
+    background: linear-gradient(135deg, #0d9488, #0f766e);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 0.875rem;
+}
+
+.bus-info-card {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    border-radius: 1rem;
+    box-shadow: 0 10px 25px rgba(37, 99, 235, 0.3);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.bus-info-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.bus-info-card:hover::before {
+    transform: scaleX(1);
+}
+
+.bus-info-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(37, 99, 235, 0.4);
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 2px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.2);
+    color: white;
+    backdrop-filter: blur(10px);
+}
+
+.status-running { 
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+}
+
+.status-completed {
+    background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+    color: white;
+}
+
+
+.status-delayed { 
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    border-color: rgba(37, 99, 235, 0.5);
+}
+
+.status-en-route {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    border-color: rgba(37, 99, 235, 0.5);
+}
+
+.status-at-stop {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: rgba(16, 185, 129, 0.5);
+}
+
+.status-completed {
+    background: linear-gradient(135deg, #14b8a6, #0f766e);
+    border-color: rgba(59, 130, 246, 0.5);
+}
+
+.progress-bar {
+    width: 100%;
+    height: 2rem;
+    background: #e5e7eb;
+    border-radius: 1rem;
+    overflow: hidden;
+    margin: 1rem 0;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #059669);
+    transition: width 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+}
+
+.stop-item {
+    background: white;
+    border: 2px solid #f3f4f6;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.stop-item:hover {
+    border-color: #e5e7eb;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.stop-item.completed {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+    border-color: #bbf7d0;
+}
+
+.stop-item.completed:hover {
+    border-color: #86efac;
+    box-shadow: 0 8px 25px rgba(34, 197, 94, 0.15);
+}
+
+.stop-item.current {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border-color: #93c5fd;
+    box-shadow: 0 4px 20px rgba(59, 130, 246, 0.15);
+}
+
+.stop-item.current:hover {
+    border-color: #60a5fa;
+    box-shadow: 0 8px 30px rgba(59, 130, 246, 0.2);
+}
+
+.stop-item.upcoming {
+    background: linear-gradient(135deg, #fafafa 0%, #f9fafb 100%);
+    border-color: #e5e7eb;
+}
+
+.stop-item.upcoming:hover {
+    border-color: #d1d5db;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+}
+
+.stop-number {
+    width: 3rem;
+    height: 3rem;
+    background: linear-gradient(135deg, #6b7280, #4b5563);
+    color: white;
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.stop-item.completed .stop-number {
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.stop-item.current .stop-number {
+    background: linear-gradient(135deg, #0d9488, #0f766e);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    animation: currentPulse 2s infinite;
+}
+
+.stop-item.upcoming .stop-number {
+    background: linear-gradient(135deg, #9ca3af, #6b7280);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+@keyframes currentPulse {
+    0% { 
+        transform: scale(1); 
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+    50% { 
+        transform: scale(1.05); 
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+    }
+    100% { 
+        transform: scale(1); 
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+}
+
+.stop-type-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+    font-size: 0.625rem;
+    font-weight: 700;
+    padding: 0.25rem 0.5rem;
+    border-radius: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+    animation: badgePulse 2s infinite;
+}
+
+.stop-item.completed .stop-type-badge {
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.stop-item.current .stop-type-badge {
+    background: linear-gradient(135deg, #0d9488, #0f766e);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+}
+
+@keyframes badgePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+.stop-distance {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(59, 130, 246, 0.1);
+    color: #0d9488;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-top: 0.5rem;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.stop-landmark {
+    display: inline-flex;
+    align-items: center;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-top: 0.5rem;
+    box-shadow: 0 2px 8px rgba(251, 191, 36, 0.3);
+}
+
+.no-tracking {
+    text-align: center;
+    padding: 3rem;
+    color: #6b7280;
+}
+
+.no-tracking i {
+    font-size: 4rem;
+    color: #d1d5db;
+    margin-bottom: 1rem;
+}
+
+.last-update {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin-top: 0.5rem;
+}
+
+/* Responsive Design for New Layout */
+@media (max-width: 1024px) {
+    .grid.lg\:grid-cols-3 {
+        grid-template-columns: 1fr;
+    }
+    
+    .lg\:col-span-1 {
+        grid-column: span 1;
+    }
+    
+    .lg\:col-span-2 {
+        grid-column: span 1;
+    }
+    
+    .max-h-\[600px\] {
+        max-height: 400px;
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-content h1 {
+        font-size: 2rem;
+    }
+    
+    .bus-info-card {
+        padding: 1.5rem;
+    }
+    
+    .modern-card {
+        padding: 1rem;
+    }
+    
+    .space-y-6 > * + * {
+        margin-top: 1rem;
+    }
+    
+    .max-h-\[600px\] {
+        max-height: 300px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="container mx-auto px-4">
+    {% if trip_state %}
+    <!-- Bus Information -->
+    <div class="bus-info-card p-6 mb-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold">{{ bus.bus_number }}</h2>
+                <p class="text-teal-100">{{ bus.license_plate }} • {{ bus.bus_type }}</p>
+                <p class="text-teal-100 mt-1">Capacity: {{ bus.capacity }} passengers</p>
+            </div>
+            <div class="text-right">
+                <div class="status-badge status-{{ trip_state.bus_status }}">
+                    <i class="fas fa-circle mr-2"></i>{{ trip_state.get_bus_status_display }}
+                </div>
+                <div class="last-update">
+                    Last Update: {{ trip_state.last_updated_at|date:"H:i:s" }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    {% if schedule %}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Side: Route Information and Trip Details -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Route Information -->
+            <div class="modern-card p-6">
+                <h3 class="card-title">
+                    <i class="fas fa-route"></i>Route Information
+                </h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Route:</span>
+                        <span class="font-semibold">{{ schedule.route.name }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">From:</span>
+                        <span class="font-semibold">{{ schedule.route.start_point }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">To:</span>
+                        <span class="font-semibold">{{ schedule.route.end_point }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Distance:</span>
+                        <span class="font-semibold">{{ schedule.route.distance }} km</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Est. Time:</span>
+                        <span class="font-semibold">{{ schedule.route.estimated_time }} mins</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trip Details -->
+            <div class="modern-card p-6">
+                <h3 class="card-title">
+                    <i class="fas fa-clock"></i>Trip Details
+                </h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Trip Status:</span>
+                        <span class="status-badge status-{{ trip_state.trip_status }}">
+                            {{ trip_state.get_trip_status_display }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Current Stop:</span>
+                        <span class="font-semibold">
+                            {% if trip_state.current_stop %}
+                                {{ trip_state.current_stop.name }}
+                            {% else %}
+                                Not Started
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Next Stop:</span>
+                        <span class="font-semibold">
+                            {% if trip_state.next_stop %}
+                                {{ trip_state.next_stop.name }}
+                            {% else %}
+                                End of Route
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Passengers:</span>
+                        <span class="font-semibold">{{ trip_state.passengers_count }} / {{ bus.capacity }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Progress:</span>
+                        <span class="font-semibold">{{ trip_state.progress_percentage|floatformat:1 }}%</span>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="progress-bar">
+                    <div class="progress-fill" id="tripProgressBar">
+                        {{ trip_state.progress_percentage|floatformat:0 }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Route Stops -->
+        <div class="lg:col-span-2">
+            <div class="modern-card p-6 h-full">
+                <h3 class="card-title">
+                    <i class="fas fa-map-pin"></i>Route Stops
+                </h3>
+                <div class="space-y-2 max-h-[600px] overflow-y-auto pr-2">
+                    {% if schedule and schedule.route.stops.exists %}
+                        {% for stop in schedule.route.stops.all|dictsort:"stop_order" %}
+                        <div class="stop-item flex items-center {% if trip_state.stop_index == forloop.counter0 %}current
+                            {% elif trip_state.stop_index > forloop.counter0 %}completed
+                            {% else %}upcoming{% endif %}">
+                            <div class="stop-number mr-3">
+                                {{ stop.stop_order }}
+                                {% if trip_state.stop_index == forloop.counter0 %}
+                                <span class="stop-type-badge">Current</span>
+                                {% elif forloop.counter0 == 0 %}
+                                <span class="stop-type-badge">Start</span>
+                                {% elif forloop.counter0 == schedule.route.stops.count|add:"-1" %}
+                                <span class="stop-type-badge">End</span>
+                                {% endif %}
+                            </div>
+                            <div class="flex-1">
+                                <p class="font-medium text-gray-900">{{ stop.name }}</p>
+                                <p class="text-xs text-gray-500">{{ stop.arrival_time_offset }} mins from start</p>
+                                {% if stop.latitude and stop.longitude %}
+                                <div class="stop-distance">
+                                    <i class="fas fa-map-marker-alt mr-1"></i>
+                                    {{ stop.latitude|floatformat:4 }}, {{ stop.longitude|floatformat:4 }}
+                                </div>
+                                {% endif %}
+                                {% if forloop.counter0 == 0 %}
+                                <div class="stop-landmark">
+                                    <i class="fas fa-flag mr-1"></i>Starting Point
+                                </div>
+                                {% elif forloop.counter0 == schedule.route.stops.count|add:"-1" %}
+                                <div class="stop-landmark">
+                                    <i class="fas fa-flag-checkered mr-1"></i>Final Destination
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% if trip_state.stop_index == forloop.counter0 %}
+                            <i class="fas fa-map-marker-alt text-teal-500 text-lg"></i>
+                            {% elif trip_state.stop_index > forloop.counter0 %}
+                            <i class="fas fa-check-circle text-green-500 text-lg"></i>
+                            {% else %}
+                            <i class="fas fa-clock text-gray-400 text-lg"></i>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-gray-500">No stops available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- No Tracking Data Available -->
+    <div class="modern-card p-8">
+        <div class="no-tracking">
+            <i class="fas fa-info-circle"></i>
+            <h3 class="text-xl font-semibold mb-2">Manual Tracking Not Available</h3>
+            <p class="mb-4">
+                The driver hasn't started manual tracking for this bus yet. 
+                Please check back later or contact the driver for updates.
+            </p>
+            <div class="space-y-2">
+                <p><strong>Bus Number:</strong> {{ bus.bus_number }}</p>
+                <p><strong>Route:</strong> 
+                    {% if schedule %}
+                        {{ schedule.route.name }}
+                    {% else %}
+                        No schedule available
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Set progress bar width from Django context
+{% if trip_state %}
+const tripProgressBar = document.getElementById('tripProgressBar');
+if (tripProgressBar) {
+    tripProgressBar.style.width = '{{ trip_state.progress_percentage|default:"0" }}%';
+}
+{% endif %}
+</script>
+{% endblock %}

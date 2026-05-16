@@ -1,0 +1,923 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Communication Center - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.message-item {
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+}
+
+.message-item:hover {
+    transform: translateX(4px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.message-item.unread {
+    border-left-color: #14b8a6;
+    background: #f0f9ff;
+}
+
+.message-item.urgent {
+    border-left-color: #ef4444;
+    background: #fef2f2;
+}
+
+.tab-button {
+    transition: all 0.3s ease;
+}
+
+.tab-button:hover {
+    background: #0d9488;
+}
+
+.tab-button.active {
+    border-bottom: 2px solid #0f766e;
+    color: #0f766e;
+    background: #faf5ff;
+}
+
+.chat-input {
+    border: 2px solid #e5e7eb;
+    transition: border-color 0.3s ease;
+}
+
+.chat-input:focus {
+    border-color: #0f766e;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.send-button {
+    background: linear-gradient(135deg, #0f766e, #7c3aed);
+    transition: all 0.3s ease;
+}
+
+.send-button:hover {
+    background: linear-gradient(135deg, #7c3aed, #6d28d9);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+}
+
+.announcement-card {
+    transition: all 0.3s ease;
+    border-left: 4px solid #0f766ef6;
+}
+
+.announcement-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 12px rgba(0, 0, 0, 0.1);
+}
+
+.status-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+}
+
+.status-online { background-color: #10b981; }
+.status-busy { background-color: #0f766e; }
+.status-offline { background-color: #ef4444; }
+
+.typing-indicator {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    background: #0d9488;
+    border-radius: 12px;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.typing-dots {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.typing-dots span {
+    width: 4px;
+    height: 4px;
+    background: #6b7280;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+}
+
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-10px); }
+}
+
+.notification-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #ef4444;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: bold;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-broadcast-tower mr-3 text-purple-600"></i>Communication Center
+        </h1>
+        <p class="text-gray-600 mt-2">Coordinate with team members and manage communications</p>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="bg-white rounded-xl shadow-lg mb-6">
+        <div class="border-b border-gray-200">
+            <nav class="flex -mb-px">
+                <button onclick="showTab('messages')" class="tab-button active px-6 py-3 border-b-2 border-purple-500 text-purple-600 font-medium" data-tab="messages">
+                    <i class="fas fa-envelope mr-2"></i>Messages
+                    <span id="message-count" class="notification-badge hidden">0</span>
+                </button>
+                
+                <button onclick="showTab('emergency')" class="tab-button px-6 py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium" data-tab="emergency">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>Emergency
+                </button>
+            </nav>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="p-6">
+            <!-- Messages Tab -->
+            <div id="messages-tab" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Message List -->
+                    <div class="lg:col-span-1">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">
+                                <i class="fas fa-inbox mr-2 text-purple-500"></i>Messages
+                            </h3>
+                            <button onclick="showComposeModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-lg text-sm">
+                                <i class="fas fa-plus mr-2"></i>Compose
+                            </button>
+                        </div>
+                        <div class="space-y-2 max-h-96 overflow-y-auto" id="message-list">
+                            <!-- Messages will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Message Content -->
+                    <div class="lg:col-span-2">
+                        <div id="message-content" class="bg-gray-50 rounded-lg p-6 min-h-96">
+                            <div class="text-center text-gray-500 py-12">
+                                <i class="fas fa-envelope-open text-4xl mb-3 opacity-50"></i>
+                                <p>Select a message to read</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compose Message Modal -->
+            <div id="compose-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+                <div class="flex items-center justify-center min-h-screen p-4">
+                    <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                        <div class="flex items-center justify-between p-6 border-b">
+                            <h3 class="text-lg font-semibold text-gray-900">
+                                <i class="fas fa-envelope mr-2 text-purple-600"></i>Compose Message
+                            </h3>
+                            <button onclick="hideComposeModal()" class="text-gray-400 hover:text-gray-600">
+                                <i class="fas fa-times text-xl"></i>
+                            </button>
+                        </div>
+                        <form onsubmit="sendMessage(event)" class="p-6">
+                            {% csrf_token %}
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">To</label>
+                                    <select id="message-recipient" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                        <option value="all">All Staff</option>
+                                        <option value="drivers">All Drivers</option>
+                                        <option value="assistants">All Assistants</option>
+                                        <option value="admin">Admin Team</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                                    <select id="message-priority" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                        <option value="normal">Normal</option>
+                                        <option value="high">High</option>
+                                        <option value="urgent">Urgent</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                                    <input type="text" id="message-subject" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Enter message subject">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                                    <textarea id="message-body" rows="4" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Type your message here..."></textarea>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="alert-passengers" class="mr-2">
+                                    <label for="alert-passengers" class="text-sm text-gray-700">Also send as passenger alert</label>
+                                </div>
+                            </div>
+                            <div class="flex justify-end space-x-3 mt-6">
+                                <button type="button" onclick="hideComposeModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                                    Cancel
+                                </button>
+                                <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium">
+                                    <i class="fas fa-paper-plane mr-2"></i>Send Message
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Announcements Tab -->
+            <div id="announcements-tab" class="tab-content hidden">
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-bullhorn mr-2 text-purple-500"></i>System Announcements
+                    </h3>
+                    <div class="space-y-4" id="announcements-list">
+                        <!-- Announcements will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Chat Tab -->
+            <div id="team-chat-tab" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <!-- Team Members -->
+                    <div class="lg:col-span-1">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-users mr-2 text-purple-500"></i>Team Members
+                        </h3>
+                        <div class="space-y-2" id="team-members">
+                            <!-- Team members will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Chat Area -->
+                    <div class="lg:col-span-3">
+                        <div class="bg-white border rounded-lg">
+                            <!-- Chat Messages -->
+                            <div id="chat-messages" class="h-96 overflow-y-auto p-4 space-y-3">
+                                <!-- Chat messages will appear here -->
+                            </div>
+
+                            <!-- Chat Input -->
+                            <div class="border-t p-4">
+                                <div class="flex items-center space-x-2">
+                                    <input type="text" id="chat-input" class="chat-input flex-1 px-4 py-2 rounded-lg" placeholder="Type your message..." onkeypress="handleChatKeyPress(event)">
+                                    <button onclick="sendMessage()" class="send-button text-white px-6 py-2 rounded-lg">
+                                        <i class="fas fa-paper-plane mr-2"></i>Send
+                                    </button>
+                                </div>
+                                <div id="typing-indicator" class="typing-indicator hidden mt-2">
+                                    <span class="typing-dots">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                    </span>
+                                    Someone is typing...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Emergency Tab -->
+            <div id="emergency-tab" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Emergency Contacts -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-phone-alt mr-2 text-red-500"></i>Emergency Contacts
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-semibold text-red-800">Control Room</h4>
+                                        <p class="text-red-600">+91 98765 43210</p>
+                                    </div>
+                                    <button onclick="callEmergency('control')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg">
+                                        <i class="fas fa-phone"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-semibold text-teal-800">Transport Manager</h4>
+                                        <p class="text-teal-600">+91 98765 43211</p>
+                                    </div>
+                                    <button onclick="callEmergency('manager')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg">
+                                        <i class="fas fa-phone"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-semibold text-yellow-800">Medical Emergency</h4>
+                                        <p class="text-yellow-600">+91 108</p>
+                                    </div>
+                                    <button onclick="callEmergency('medical')" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg">
+                                        <i class="fas fa-ambulance"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Emergency Report -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-exclamation-triangle mr-2 text-red-500"></i>Report Emergency
+                        </h3>
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                            <form onsubmit="reportEmergency(event)">
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Emergency Type</label>
+                                        <select id="emergency-type" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                                            <option value="">Select emergency type</option>
+                                            <option value="accident">Accident</option>
+                                            <option value="breakdown">Vehicle Breakdown</option>
+                                            <option value="medical">Medical Emergency</option>
+                                            <option value="security">Security Issue</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                                        <textarea id="emergency-description" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Describe the emergency situation..."></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                                        <input type="text" id="emergency-location" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Current location or route">
+                                    </div>
+                                    <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-4 rounded-lg transition duration-200">
+                                        <i class="fas fa-exclamation-triangle mr-2"></i>Send Emergency Alert
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentTab = 'messages';
+let messages = [];
+let announcements = [];
+let chatMessages = [];
+
+// Initialize data
+function initializeData() {
+    // Load messages from localStorage or use sample data
+    const savedMessages = localStorage.getItem('assistanceMessages');
+    if (savedMessages) {
+        messages = JSON.parse(savedMessages);
+    } else {
+        messages = [
+            {
+                id: 1,
+                sender: 'Admin Team',
+                subject: 'Route Update Required',
+                content: 'Please update the GPS coordinates for Bus 001 as it has been offline for 2 hours.',
+                time: '10:30 AM',
+                read: false,
+                urgent: true
+            },
+            {
+                id: 2,
+                sender: 'Driver John',
+                subject: 'Delay Report',
+                content: 'Running 15 minutes late due to heavy traffic on NH-66.',
+                time: '9:45 AM',
+                read: true,
+                urgent: false
+            },
+            {
+                id: 3,
+                sender: 'System',
+                subject: 'Maintenance Schedule',
+                content: 'Bus 003 scheduled for maintenance tomorrow at 10:00 AM.',
+                time: 'Yesterday',
+                read: false,
+                urgent: false
+            }
+        ];
+        saveMessagesToStorage();
+    }
+
+    // Load announcements from localStorage or use sample data
+    const savedAnnouncements = localStorage.getItem('assistanceAnnouncements');
+    if (savedAnnouncements) {
+        announcements = JSON.parse(savedAnnouncements);
+    } else {
+        announcements = [
+            {
+                id: 1,
+                title: 'System Maintenance Tonight',
+                content: 'The GPS tracking system will be under maintenance from 2:00 AM to 4:00 AM tonight.',
+                time: '2 hours ago',
+                priority: 'high'
+            },
+            {
+                id: 2,
+                title: 'New Route Added',
+                content: 'A new express route has been added between Kannur and Kozhikode.',
+                time: '1 day ago',
+                priority: 'medium'
+            }
+        ];
+        saveAnnouncementsToStorage();
+    }
+
+    // Sample team members
+    const teamMembers = [
+        { name: 'Admin Team', status: 'online', role: 'Administrator' },
+        { name: 'Sarah Wilson', status: 'online', role: 'Senior Assistant' },
+        { name: 'Mike Johnson', status: 'busy', role: 'Assistant' },
+        { name: 'Emma Davis', status: 'offline', role: 'Driver' }
+    ];
+
+    // Load data into UI
+    loadMessages();
+    loadAnnouncements();
+    loadTeamMembers(teamMembers);
+    updateNotificationCounts();
+}
+
+// Save messages to localStorage
+function saveMessagesToStorage() {
+    localStorage.setItem('assistanceMessages', JSON.stringify(messages));
+}
+
+// Save announcements to localStorage
+function saveAnnouncementsToStorage() {
+    localStorage.setItem('assistanceAnnouncements', JSON.stringify(announcements));
+}
+
+// Load messages
+function loadMessages() {
+    const messageList = document.getElementById('message-list');
+    if (!messageList) return;
+    
+    messageList.innerHTML = '';
+
+    if (messages.length === 0) {
+        messageList.innerHTML = `
+            <div class="text-center py-8 text-gray-500">
+                <i class="fas fa-inbox text-4xl mb-3 opacity-50"></i>
+                <p>No messages</p>
+            </div>
+        `;
+        return;
+    }
+
+    messages.forEach(message => {
+        const messageItem = document.createElement('div');
+        messageItem.className = `message-item p-3 rounded-lg cursor-pointer ${message.read ? '' : 'unread'} ${message.urgent ? 'urgent' : ''}`;
+        messageItem.innerHTML = `
+            <div class="flex items-start justify-between">
+                <div class="flex-1">
+                    <div class="flex items-center mb-1">
+                        <span class="font-medium text-sm">${message.sender}</span>
+                        ${message.urgent ? '<span class="ml-2 px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">URGENT</span>' : ''}
+                    </div>
+                    <h4 class="font-semibold text-sm mb-1">${message.subject}</h4>
+                    <p class="text-xs text-gray-600">${message.content.substring(0, 50)}...</p>
+                </div>
+                <span class="text-xs text-gray-400">${message.time}</span>
+            </div>
+        `;
+        messageItem.onclick = () => showMessage(message.id);
+        messageList.appendChild(messageItem);
+    });
+}
+
+// Load announcements
+function loadAnnouncements() {
+    const announcementsList = document.getElementById('announcements-list');
+    announcementsList.innerHTML = '';
+
+    announcements.forEach(announcement => {
+        const announcementCard = document.createElement('div');
+        announcementCard.className = 'announcement-card bg-white border rounded-lg p-4';
+        announcementCard.innerHTML = `
+            <div class="flex items-start justify-between mb-2">
+                <h4 class="font-semibold text-gray-900">${announcement.title}</h4>
+                <span class="px-2 py-1 text-xs rounded-full ${
+                    announcement.priority === 'high' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
+                }">${announcement.priority.toUpperCase()}</span>
+            </div>
+            <p class="text-gray-700 mb-2">${announcement.content}</p>
+            <div class="text-xs text-gray-500">
+                <i class="fas fa-clock mr-1"></i>${announcement.time}
+            </div>
+        `;
+        announcementsList.appendChild(announcementCard);
+    });
+}
+
+// Load team members
+function loadTeamMembers(members) {
+    const teamMembersDiv = document.getElementById('team-members');
+    teamMembersDiv.innerHTML = '';
+
+    members.forEach(member => {
+        const memberItem = document.createElement('div');
+        memberItem.className = 'flex items-center p-2 rounded-lg hover:bg-gray-50 cursor-pointer';
+        memberItem.innerHTML = `
+            <span class="status-indicator status-${member.status}"></span>
+            <div class="flex-1">
+                <div class="font-medium text-sm">${member.name}</div>
+                <div class="text-xs text-gray-500">${member.role}</div>
+            </div>
+        `;
+        memberItem.onclick = () => startPrivateChat(member.name);
+        teamMembersDiv.appendChild(memberItem);
+    });
+}
+
+// Show message content
+function showMessage(messageId) {
+    const message = messages.find(m => m.id === messageId);
+    if (message) {
+        message.read = true;
+        const messageContent = document.getElementById('message-content');
+        if (messageContent) {
+            messageContent.innerHTML = `
+                <div class="mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-lg font-semibold">${message.subject}</h3>
+                        <span class="text-sm text-gray-500">${message.time}</span>
+                    </div>
+                    <div class="flex items-center mb-3">
+                        <span class="font-medium text-sm">From: ${message.sender}</span>
+                        ${message.urgent ? '<span class="ml-2 px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">URGENT</span>' : ''}
+                    </div>
+                    <p class="text-gray-700">${message.content}</p>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="replyToMessage(${messageId})" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm">
+                        <i class="fas fa-reply mr-2"></i>Reply
+                    </button>
+                    <button onclick="deleteMessage(${messageId})" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm">
+                        <i class="fas fa-trash mr-2"></i>Delete
+                    </button>
+                    <button onclick="sendPassengerAlert(${messageId})" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm">
+                        <i class="fas fa-bullhorn mr-2"></i>Alert Passengers
+                    </button>
+                </div>
+            `;
+        }
+        saveMessagesToStorage();
+        loadMessages();
+        updateNotificationCounts();
+    }
+}
+
+// Send alert to passengers
+function sendPassengerAlert(messageId) {
+    const message = messages.find(m => m.id === messageId);
+    if (!message) return;
+    
+    const alertMessage = `ALERT: ${message.subject} - ${message.content}`;
+    const alertType = message.urgent ? 'urgent' : 'general';
+    
+    // Simulate sending alert to passengers
+    showNotification(`Sending alert to all passengers: "${alertMessage.substring(0, 50)}..."`, 'info');
+    
+    // In a real implementation, this would send notifications via:
+    // - SMS gateway
+    // - Push notifications  
+    // - Email alerts
+    // - In-app notifications
+    
+    setTimeout(() => {
+        showNotification(`Passenger alert sent successfully!`, 'success');
+        
+        // Add to alerts log
+        const alertLog = {
+            id: Date.now(),
+            messageId: messageId,
+            message: alertMessage,
+            type: alertType,
+            sentAt: new Date().toLocaleString(),
+            passengersReached: Math.floor(Math.random() * 50) + 10 // Simulated reach
+        };
+        
+        console.log('Passenger alert sent:', alertLog);
+    }, 1500);
+}
+
+// Send passenger alert via backend API
+function sendPassengerAlertToBackend(subject, message, priority) {
+    const formData = new FormData();
+    formData.append('subject', subject);
+    formData.append('message', message);
+    formData.append('priority', priority);
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+    showNotification('Sending notification to all passengers...', 'info');
+
+    fetch('/assistance/api/send-notification/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification(`Notification sent to ${data.recipient_count} passengers successfully!`, 'success');
+        } else {
+            showNotification(`Error: ${data.error}`, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error sending notification:', error);
+        showNotification('Failed to send notification. Please try again.', 'error');
+    });
+}
+
+// Tab switching
+function showTab(tabName) {
+    // Hide all tab contents
+    const tabContents = document.querySelectorAll('.tab-content');
+    tabContents.forEach(content => {
+        content.classList.add('hidden');
+    });
+    
+    // Remove active class from all tab buttons
+    const tabButtons = document.querySelectorAll('.tab-button');
+    tabButtons.forEach(button => {
+        button.classList.remove('active', 'border-purple-500', 'text-purple-600');
+        button.classList.add('border-transparent', 'text-gray-500');
+    });
+    
+    // Show selected tab content
+    const selectedTab = document.getElementById(tabName + '-tab');
+    if (selectedTab) {
+        selectedTab.classList.remove('hidden');
+    }
+    
+    // Add active class to selected tab button
+    const selectedButton = document.querySelector(`[data-tab="${tabName}"]`);
+    if (selectedButton) {
+        selectedButton.classList.add('active', 'border-purple-500', 'text-purple-600');
+        selectedButton.classList.remove('border-transparent', 'text-gray-500');
+    }
+    
+    currentTab = tabName;
+}
+
+// Chat functionality
+function handleChatKeyPress(event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+    }
+}
+
+function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const message = input.value.trim();
+    
+    if (message) {
+        const chatMessages = document.getElementById('chat-messages');
+        const messageElement = document.createElement('div');
+        messageElement.className = 'flex items-start space-x-2';
+        messageElement.innerHTML = `
+            <div class="flex-shrink-0">
+                <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                    ME
+                </div>
+            </div>
+            <div class="flex-1">
+                <div class="bg-purple-100 rounded-lg p-3">
+                    <p class="text-sm">${message}</p>
+                    <div class="text-xs text-gray-500 mt-1">${new Date().toLocaleTimeString()}</div>
+                </div>
+            </div>
+        `;
+        chatMessages.appendChild(messageElement);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        input.value = '';
+        
+        // Simulate typing indicator
+        showTypingIndicator();
+        setTimeout(hideTypingIndicator, 2000);
+    }
+}
+
+function showTypingIndicator() {
+    document.getElementById('typing-indicator').classList.remove('hidden');
+}
+
+function hideTypingIndicator() {
+    document.getElementById('typing-indicator').classList.add('hidden');
+}
+
+function startPrivateChat(memberName) {
+    showNotification(`Starting private chat with ${memberName}`, 'info');
+}
+
+// Emergency functions
+function callEmergency(type) {
+    const numbers = {
+        'control': '+91 98765 43210',
+        'manager': '+91 98765 43211',
+        'medical': '+91 108'
+    };
+    
+    showNotification(`Calling ${numbers[type]}...`, 'info');
+    // In a real implementation, this would integrate with phone system
+}
+
+function reportEmergency(event) {
+    event.preventDefault();
+    
+    const type = document.getElementById('emergency-type').value;
+    const description = document.getElementById('emergency-description').value;
+    const location = document.getElementById('emergency-location').value;
+    
+    if (!type || !description || !location) {
+        showNotification('Please fill in all emergency fields', 'error');
+        return;
+    }
+    
+    // Simulate emergency report
+    showNotification('Emergency alert sent to all team members!', 'success');
+    
+    // Reset form
+    document.getElementById('emergency-type').value = '';
+    document.getElementById('emergency-description').value = '';
+    document.getElementById('emergency-location').value = '';
+}
+
+// Message functions
+function showComposeModal() {
+    document.getElementById('compose-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function hideComposeModal() {
+    document.getElementById('compose-modal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+}
+
+function sendMessage(event) {
+    event.preventDefault();
+    
+    const recipient = document.getElementById('message-recipient').value;
+    const priority = document.getElementById('message-priority').value;
+    const subject = document.getElementById('message-subject').value;
+    const body = document.getElementById('message-body').value;
+    const alertPassengers = document.getElementById('alert-passengers').checked;
+    
+    if (!subject || !body) {
+        showNotification('Please fill in subject and message', 'error');
+        return;
+    }
+    
+    // Create new message
+    const newMessage = {
+        id: Date.now(),
+        sender: 'Me',
+        subject: subject,
+        content: body,
+        time: 'Just now',
+        read: true,
+        urgent: priority === 'urgent'
+    };
+    
+    // Add to messages array
+    messages.unshift(newMessage);
+    saveMessagesToStorage();
+    
+    // If alert passengers is checked, send passenger alert
+    if (alertPassengers) {
+        sendPassengerAlertToBackend(subject, body, priority);
+    }
+    
+    // Clear form and hide modal
+    document.getElementById('message-subject').value = '';
+    document.getElementById('message-body').value = '';
+    document.getElementById('message-priority').value = 'normal';
+    document.getElementById('alert-passengers').checked = false;
+    hideComposeModal();
+    
+    // Reload messages
+    loadMessages();
+    updateNotificationCounts();
+    
+    showNotification('Message sent successfully!', 'success');
+}
+
+function replyToMessage(messageId) {
+    const message = messages.find(m => m.id === messageId);
+    if (message) {
+        showComposeModal();
+        document.getElementById('message-subject').value = `Re: ${message.subject}`;
+        document.getElementById('message-body').value = `\n\n--- Original Message ---\nFrom: ${message.sender}\nSubject: ${message.subject}\n\n${message.content}`;
+        document.getElementById('message-priority').value = message.urgent ? 'urgent' : 'normal';
+    }
+}
+
+function deleteMessage(messageId) {
+    if (confirm('Are you sure you want to delete this message?')) {
+        messages = messages.filter(m => m.id !== messageId);
+        saveMessagesToStorage();
+        loadMessages();
+        updateNotificationCounts();
+        showNotification('Message deleted', 'success');
+    }
+}
+
+// Update notification counts
+function updateNotificationCounts() {
+    const unreadMessages = messages.filter(m => !m.read).length;
+    const unreadAnnouncements = announcements.filter(a => a.priority === 'high').length;
+    
+    updateBadge('message-count', unreadMessages);
+    updateBadge('announcement-count', unreadAnnouncements);
+}
+
+function updateBadge(badgeId, count) {
+    const badge = document.getElementById(badgeId);
+    if (count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+}
+
+// Notification function
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 z-50 px-6 py-4 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full`;
+    
+    if (type === 'success') {
+        notification.className += ' bg-green-500 text-white';
+    } else if (type === 'error') {
+        notification.className += ' bg-red-500 text-white';
+    } else {
+        notification.className += ' bg-teal-500 text-white';
+    }
+    
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-3"></i>
+            <span class="font-medium">${message}</span>
+        </div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.classList.remove('translate-x-full');
+        notification.classList.add('translate-x-0');
+    }, 100);
+    
+    setTimeout(() => {
+        notification.classList.remove('translate-x-0');
+        notification.classList.add('translate-x-full');
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 300);
+    }, 3000);
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    initializeData();
+});
+</script>
+{% endblock %}

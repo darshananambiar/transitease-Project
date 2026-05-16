@@ -1,0 +1,537 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Driver Dashboard - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Hero Section */
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="driver" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">🚌</text></pattern></defs><rect width="100" height="100" fill="url(%23driver)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    opacity: 0.9;
+    margin-bottom: 0;
+}
+
+/* Modern Cards */
+.modern-card {
+    background: white;
+    border: 1px solid #0f766e;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.modern-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.modern-card:hover::before {
+    transform: scaleX(1);
+}
+
+.modern-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.card-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #374151;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.card-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.2rem;
+}
+
+/* Action Cards */
+.action-card {
+    background: white;
+    border: 1px solid #0f766e;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    text-align: center;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+}
+
+.action-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.action-card:hover::before {
+    transform: scaleX(1);
+}
+
+.action-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    text-decoration: none;
+    color: inherit;
+}
+
+.action-card.green::before {
+    background: linear-gradient(90deg, #10b981, #059669);
+}
+
+.action-card.green:hover {
+    box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.15);
+}
+
+.action-card.yellow::before {
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+}
+
+.action-card.yellow:hover {
+    box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.15);
+}
+
+.action-card.gray::before {
+    background: linear-gradient(90deg, #6b7280, #374151);
+}
+
+.action-card.gray:hover {
+    box-shadow: 0 20px 25px -5px rgba(107, 114, 128, 0.15);
+}
+
+.action-card.purple::before {
+    background: linear-gradient(90deg, #8b5cf6, #7c3aed);
+}
+
+.action-card.purple:hover {
+    box-shadow: 0 20px 25px -5px rgba(139, 92, 246, 0.15);
+}
+
+.action-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    transition: transform 0.3s ease;
+}
+
+.action-card:hover .action-icon {
+    transform: scale(1.1);
+}
+
+.action-card.green .action-icon {
+    color: #10b981;
+}
+
+.action-card.yellow .action-icon {
+    color: #0d9488;
+}
+
+.action-card.gray .action-icon {
+    color: #6b7280;
+}
+
+.action-card.purple .action-icon {
+    color: #8b5cf6;
+}
+
+.action-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 0.5rem;
+}
+
+.action-description {
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+/* Status Badges */
+.status-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-badge.active {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+    color: #059669;
+    border: 1px solid #10b981;
+}
+
+.status-badge.scheduled {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+    color: #0d9488;
+    border: 1px solid #14b8a6;
+}
+
+.status-badge.running {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+    color: #059669;
+    border: 1px solid #10b981;
+}
+
+.status-badge.completed {
+    background: linear-gradient(135deg, rgba(107, 114, 128, 0.1) 0%, rgba(55, 65, 81, 0.1) 100%);
+    color: #374151;
+    border: 1px solid #6b7280;
+}
+
+/* Schedule Items */
+.schedule-item {
+    border-left: 4px solid #0d9488;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(234, 8, 12, 0.05) 100%);
+    border-radius: 0 1rem 1rem 0;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+}
+
+.schedule-item:hover {
+    transform: translateX(4px);
+    box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.1);
+}
+
+.schedule-route {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 0.25rem;
+}
+
+.schedule-details {
+    color: #6b7280;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+.schedule-meta {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.75rem;
+    color: #9ca3af;
+    align-items: center;
+}
+
+.schedule-time {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #374151;
+}
+
+/* Bus Assignment Card */
+.bus-assignment {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 1.5rem;
+    padding: 2rem;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.bus-assignment::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="bus" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">🚌</text></pattern></defs><rect width="100" height="100" fill="url(%23bus)"/></svg>');
+    opacity: 0.1;
+}
+
+.bus-number {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.bus-details {
+    opacity: 0.9;
+    font-size: 0.875rem;
+}
+
+.bus-icon {
+    position: absolute;
+    right: 2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 4rem;
+    opacity: 0.2;
+}
+
+/* Warning Card */
+.warning-card {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(234, 8, 12, 0.05) 100%);
+    border-left: 4px solid #0d9488;
+    border-radius: 0 1rem 1rem 0;
+    padding: 1.5rem;
+}
+
+.warning-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0d9488;
+    margin-bottom: 0.5rem;
+}
+
+.warning-text {
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+/* Button Styling */
+.btn-primary {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.3);
+    text-decoration: none;
+    color: white;
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-secondary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.3);
+    text-decoration: none;
+    color: white;
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-warning:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.3);
+    text-decoration: none;
+    color: white;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2rem;
+    }
+    
+    .modern-card {
+        padding: 1.5rem;
+    }
+    
+    .action-card {
+        padding: 1.5rem;
+    }
+    
+    .action-icon {
+        font-size: 2rem;
+    }
+    
+    .schedule-item {
+        padding: 1rem;
+    }
+    
+    .bus-assignment {
+        padding: 1.5rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- <div class="hero-section">
+    <div class="container mx-auto px-4">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                <i class="fas fa-bus mr-3"></i>Driver Dashboard
+            </h1>
+        </div>
+    </div>
+</div> -->
+
+<div class="container mx-auto px-4">
+    <!-- Driver Info Card -->
+    <div class="modern-card mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-1">Welcome, {{ user.username }}!</h2>
+                <p class="text-gray-600">Driver ID: {{ user.id }}</p>
+            </div>
+            <div class="status-badge active">
+                <i class="fas fa-check-circle"></i>Active
+            </div>
+        </div>
+    </div>
+
+    
+    <!-- Today's Schedule -->
+    <div class="modern-card mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="card-title">
+                <div class="card-icon">
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+                Your Schedule
+            </h2>
+            <div class="flex gap-2">
+                <a href="{% url 'contact_admin' %}" class="btn-warning">
+                    <i class="fas fa-exclamation-triangle"></i>Contact Admin
+                </a>
+                <a href="{% url 'passenger_bookings' %}" class="btn-secondary">
+                    <i class="fas fa-users"></i>Passenger Bookings
+                </a>
+            </div>
+        </div>
+        
+        {% if schedules %}
+            <div class="space-y-4">
+                {% for schedule in schedules %}
+                <div class="schedule-item">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="schedule-route">{{ schedule.route.name }}</h3>
+                            <p class="schedule-details">{{ schedule.route.start_point }} to {{ schedule.route.end_point }}</p>
+                            <div class="schedule-meta">
+                                <i class="fas fa-bus"></i>{{ schedule.bus.bus_number }}
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-route"></i>{{ schedule.route.distance }}km
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-clock"></i>{{ schedule.route.estimated_time }} mins
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-500">Departure</p>
+                            <p class="schedule-time">{{ schedule.departure_time|date:"H:i" }}</p>
+                            <span class="status-badge {% if schedule.status == 'scheduled' %}scheduled{% elif schedule.status == 'running' %}running{% else %}completed{% endif %}">
+                                {{ schedule.status|title }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-8 text-gray-500">
+                <i class="fas fa-calendar-times text-4xl mb-3"></i>
+                <p>No schedules assigned for today</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <a href="{% url 'driver_manual_tracking' %}" class="action-card purple">
+            <i class="fas fa-hand-pointer action-icon"></i>
+            <h3 class="action-title">Manual Tracking</h3>
+            <p class="action-description">Track trip manually</p>
+        </a>
+
+        <a href="{% url 'contact_admin' %}" class="action-card gray">
+            <i class="fas fa-phone action-icon"></i>
+            <h3 class="action-title">Contact Admin</h3>
+            <p class="action-description">For urgent assistance</p>
+        </a>
+    </div>
+</div>
+{% endblock %}

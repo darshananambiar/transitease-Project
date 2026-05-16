@@ -1,0 +1,139 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Complaint Details - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-clipboard-list mr-3 text-purple-600"></i>Complaint Details
+        </h1>
+        <p class="text-gray-600 mt-2">View and manage complaint information</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg p-6">
+        <div class="mb-6">
+            <a href="{% url 'complaint_list' %}" class="inline-flex items-center text-purple-600 hover:text-purple-800 font-medium">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Complaints
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Complaint Information -->
+            <div class="space-y-6">
+                <div class="bg-gray-50 rounded-lg p-6">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-info-circle mr-2 text-teal-500"></i>Complaint Information
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Complaint ID</label>
+                                <div class="text-sm text-gray-900 font-mono">{{ complaint.complaint_id }}</div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                                <div class="text-sm text-gray-900">{{ complaint.subject }}</div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                            <div class="text-sm text-gray-900 bg-white p-3 rounded border border-gray-200">{{ complaint.description }}</div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                                <span class="px-3 py-1 text-xs font-medium rounded-full {% if complaint.priority == 'urgent' %}bg-red-100 text-red-800{% elif complaint.priority == 'high' %}bg-teal-100 text-teal-800{% elif complaint.priority == 'medium' %}bg-yellow-100 text-yellow-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ complaint.priority|title }}
+                                </span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                                <span class="px-3 py-1 text-xs font-medium rounded-full {% if complaint.status == 'pending' %}bg-yellow-100 text-yellow-800{% elif complaint.status == 'in_progress' %}bg-teal-100 text-teal-800{% elif complaint.status == 'resolved' %}bg-green-100 text-green-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ complaint.status|title }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Passenger</label>
+                                <div class="text-sm text-gray-900">{{ complaint.passenger.username }} ({{ complaint.passenger.first_name }} {{ complaint.passenger.last_name }})</div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Assigned To</label>
+                                <div class="text-sm text-gray-900">
+                                    {% if complaint.assigned_to %}
+                                        {{ complaint.assigned_to.first_name }} {{ complaint.assigned_to.last_name }} ({{ complaint.assigned_to.username }})
+                                    {% else %}
+                                        <span class="text-gray-500">Not assigned</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Created At</label>
+                                <div class="text-sm text-gray-900">{{ complaint.created_at|date:"M d, Y H:i" }}</div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Resolved At</label>
+                                <div class="text-sm text-gray-900">
+                                    {% if complaint.resolved_at %}
+                                        {{ complaint.resolved_at|date:"M d, Y H:i" }}
+                                    {% else %}
+                                        <span class="text-gray-500">Not resolved</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="space-y-6">
+                <div class="bg-gray-50 rounded-lg p-6">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-cog mr-2 text-purple-500"></i>Actions
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        {% if complaint.status == 'pending' %}
+                            <a href="{% url 'complaint_assign' complaint.complaint_id %}" class="w-full bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg transition duration-200 font-medium text-center">
+                                <i class="fas fa-user-plus mr-2"></i>Assign to Staff
+                            </a>
+                        {% endif %}
+                        
+                        {% if complaint.status == 'in_progress' %}
+                            <div class="bg-yellow-50 border border border-yellow-200 rounded-lg p-4">
+                                <p class="text-sm text-yellow-800">
+                                    <i class="fas fa-info-circle mr-2"></i>This complaint is currently being handled by {{ complaint.assigned_to.first_name }} {{ complaint.assigned_to.last_name }}.
+                                </p>
+                            </div>
+                        {% endif %}
+                        
+                        {% if complaint.status == 'resolved' %}
+                            <div class="bg-green-50 border border border-green-200 rounded-lg p-4">
+                                <p class="text-sm text-green-800">
+                                    <i class="fas fa-check-circle mr-2"></i>This complaint has been resolved.
+                                </p>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="mt-6 pt-6 border-t border-gray-200">
+                            <a href="{% url 'complaint_list' %}" class="w-full bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition duration-200 font-medium text-center">
+                                <i class="fas fa-times mr-2"></i>Close
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

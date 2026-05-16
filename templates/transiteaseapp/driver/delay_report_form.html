@@ -1,0 +1,349 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Report Delay - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Hero Section */
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="delay" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">⏰</text></pattern></defs><rect width="100" height="100" fill="url(%23delay)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    opacity: 0.9;
+    margin-bottom: 0;
+}
+
+/* Modern Cards */
+.modern-card {
+    background: white;
+    border: 1px solid #0f766e;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.modern-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.modern-card:hover::before {
+    transform: scaleX(1);
+}
+
+.modern-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Form Styling */
+.form-input {
+    width: 100%;
+    padding: 1rem;
+    border: 2px solid #0f766e;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-align: center;
+    transition: all 0.3s ease;
+    background: white;
+    color: #374151;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+    transform: translateY(-1px);
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 1rem;
+    font-weight: 600;
+    color: #374151;
+    font-size: 1rem;
+    text-align: center;
+}
+
+/* Button Styling */
+.btn-primary {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 1rem 2rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    font-size: 1.125rem;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-primary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.2), transparent);
+    transition: left 0.5s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.3);
+    box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.3);
+    text-decoration: none;
+    color: white;
+}
+
+.btn-primary:hover::before {
+    left: 100%;
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-primary:disabled:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+/* Info Box */
+.info-box {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(37, 99, 235, 0.05) 100%);
+    border: 1px solid #14b8a6;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin-top: 2rem;
+}
+
+.info-box h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #115e59;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.info-box ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.info-box li {
+    color: #115e59;
+    font-size: 0.875rem;
+    padding: 0.5rem 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.info-box li::before {
+    content: '•';
+    color: #14b8a6;
+    font-weight: bold;
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+/* Icon Styling */
+.delay-icon {
+    font-size: 6rem;
+    color: #0d9488;
+    margin-bottom: 2rem;
+    animation: pulse 2s ease infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+/* Form Container */
+.form-container {
+    max-width: 2xl;
+    margin: 0 auto;
+}
+
+/* Input Group */
+.input-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.input-suffix {
+    color: #6b7280;
+    font-weight: 500;
+    font-size: 1rem;
+}
+
+/* Help Text */
+.help-text {
+    text-align: center;
+    color: #6b7280;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2rem;
+    }
+    
+    .modern-card {
+        padding: 1.5rem;
+    }
+    
+    .delay-icon {
+        font-size: 4rem;
+    }
+    
+    .form-input {
+        font-size: 1rem;
+        padding: 0.875rem;
+    }
+    
+    .btn-primary {
+        font-size: 1rem;
+        padding: 0.875rem 1.5rem;
+    }
+    
+    .input-group {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container mx-auto px-4">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                <i class="fas fa-exclamation-triangle mr-3"></i>Report Delay
+            </h1>
+            <p class="hero-subtitle">Quickly notify passengers about schedule delays</p>
+        </div>
+    </div>
+</div>
+
+<div class="container mx-auto px-4">
+    <div class="form-container">
+        <div class="modern-card">
+            <div class="text-center">
+                <i class="fas fa-clock delay-icon"></i>
+                
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">Running Late?</h2>
+                
+                <p class="text-gray-600 mb-8 text-lg">
+                    Enter your delay time and click the button below to automatically notify all passengers on your route AND the admin about the delay. 
+                    This will send real-time notifications to affected passengers and create a tracking record for admin.
+                </p>
+
+                <form method="post" onsubmit="return confirm('Are you sure you want to send delay notification to all passengers and admin?')">
+                    {% csrf_token %}
+                    
+                    <div class="mb-8">
+                        <label for="delay_minutes" class="form-label">
+                            <i class="fas fa-hourglass-half mr-2"></i>How many minutes are you delayed?
+                        </label>
+                        <div class="input-group">
+                            <input 
+                                type="number" 
+                                name="delay_minutes" 
+                                id="delay_minutes" 
+                                min="1" 
+                                max="120" 
+                                required
+                                placeholder="15"
+                                class="form-input w-32"
+                            >
+                            <span class="input-suffix">minutes</span>
+                        </div>
+                        <p class="help-text">Enter delay time between 1-120 minutes</p>
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-paper-plane"></i>Send Delay Notification
+                    </button>
+                </form>
+
+                <div class="info-box">
+                    <h3>
+                        <i class="fas fa-info-circle"></i>What Happens Next
+                    </h3>
+                    <ul>
+                        <li>All passengers on your route will be notified immediately</li>
+                        <li>Admin will receive a detailed delay report notification</li>
+                        <li>Real-time updates will be sent via app notifications</li>
+                        <li>Your schedule status will be updated with the delay time</li>
+                        <li>A tracking record will be created for admin review</li>
+                        <li>Assistance staff assigned to your route will be notified</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

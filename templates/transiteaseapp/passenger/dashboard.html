@@ -1,0 +1,418 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Passenger Dashboard - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Bus Map Styling */
+#busMap {
+    height: 384px;
+    width: 100%;
+    border-radius: 0.5rem;
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+}
+
+/* Leaflet map specific styling */
+.leaflet-container {
+    height: 100%;
+    width: 100%;
+    border-radius: 0.5rem;
+}
+
+/* Google Maps specific styling */
+.gm-style {
+    height: 100%;
+    width: 100%;
+    border-radius: 0.5rem;
+}
+
+/* Ensure map fills container */
+#busMap > div {
+    height: 100%;
+    width: 100%;
+}
+
+/* Feedback Form Styling */
+.feedback-section {
+    background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+    border: 1px solid #e0f2fe;
+    box-shadow: 0 4px 20px rgba(13, 148, 136, 0.08);
+}
+
+.feedback-section input[type="text"],
+.feedback-section textarea,
+.feedback-section select {
+    width: 100%;
+    padding: 0.875rem 1.125rem;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 0.75rem;
+    background: white;
+    color: #1f2937;
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.feedback-section input[type="text"]::placeholder,
+.feedback-section textarea::placeholder {
+    color: #9ca3af;
+}
+
+.feedback-section input[type="text"]:focus,
+.feedback-section textarea:focus,
+.feedback-section select:focus {
+    outline: none;
+    border-color: #0d9488;
+    background: #fafafa;
+    box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.1), inset 0 0 0 1px rgba(13, 148, 136, 0.05);
+    transform: translateY(-1px);
+}
+
+.feedback-section textarea {
+    resize: vertical;
+    min-height: 140px;
+    line-height: 1.6;
+}
+
+.feedback-section select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%230d9488' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    padding-right: 2.5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">
+                    <i class="fas fa-user mr-3 text-teal-600"></i>Passenger Dashboard
+                </h1>
+                <p class="text-gray-600 mt-2">Search buses, track live locations, and manage your tickets</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- Notification Bell -->
+                <a href="{% url 'passenger_notifications' %}" class="relative group">
+                    <div class="p-3 bg-white rounded-full shadow-lg border-2 border-teal-200 hover:border-teal-400 transition-all duration-200 hover:shadow-xl">
+                        <i class="fas fa-bell text-2xl text-teal-600 group-hover:scale-110 transition-transform"></i>
+                        <span id="dashboard-notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-6 w-6 flex items-center justify-center {% if unread_notifications > 0 %}animate-pulse{% else %}hidden{% endif %}">
+                            {{ unread_notifications }}
+                        </span>
+                    </div>
+                    <span class="absolute -bottom-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                        Notifications
+                    </span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Welcome Card -->
+    <div class="bg-gradient-to-r from-teal-500 to-teal-600 rounded-xl shadow-lg p-6 mb-8 text-white">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-semibold mb-2">Welcome, {{ user.first_name|default:user.username }}!</h2>
+                <p class="text-teal-100">Your journey starts here with TransitEase</p>
+                <div class="mt-4">
+                    <span class="px-4 py-2 bg-white text-teal-600 rounded-full font-medium">
+                        <i class="fas fa-ticket-alt mr-2"></i>{{ active_tickets }} Active Tickets
+                    </span>
+                </div>
+            </div>
+            <i class="fas fa-user-circle text-6xl text-white opacity-30"></i>
+        </div>
+    </div>
+
+    
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <a href="{% url 'bus_search' %}" class="card hover:shadow-xl rounded-xl shadow-lg p-6 text-center transition duration-200 transform hover:scale-105">
+            <i class="fas fa-search text-4xl text-teal-500 mb-3"></i>
+            <h3 class="font-semibold text-gray-900">Search Buses</h3>
+            <p class="text-gray-600 text-sm mt-2">Find your route</p>
+        </a>
+
+        <a href="{% url 'manual_tracking_passenger' bus_id=4 %}" class="card hover:shadow-xl rounded-xl shadow-lg p-6 text-center transition duration-200 transform hover:scale-105">
+            <i class="fas fa-map-marked-alt text-4xl text-teal-500 mb-3"></i>
+            <h3 class="font-semibold text-gray-900">Live Tracking</h3>
+            <p class="text-gray-600 text-sm mt-2">Track your bus in real-time</p>
+        </a>
+
+        <a href="{% url 'complaint_create' %}" class="card hover:shadow-xl rounded-xl shadow-lg p-6 text-center transition duration-200 transform hover:scale-105">
+            <i class="fas fa-comment-dots text-4xl text-teal-600 mb-3"></i>
+            <h3 class="font-semibold text-gray-900">Complaint</h3>
+            <p class="text-gray-600 text-sm mt-2">Report issues</p>
+        </a>
+    </div>
+
+    <!-- Feedback Form -->
+    <div class="feedback-section rounded-2xl p-8 mb-8">
+        <div class="mb-7">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-comments text-xl text-teal-600"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900">Share Your Feedback</h2>
+            </div>
+            <p class="text-gray-600 text-sm ml-13">Help us improve TransitEase by sharing your experience.</p>
+        </div>
+
+        <form method="post" action="{% url 'feedback_create' %}">
+            {% csrf_token %}
+            
+            <!-- Subject and Rating Row -->
+            <div class="grid gap-5 md:grid-cols-2 mb-5">
+                <div>
+                    <label for="{{ feedback_form.subject.id_for_label }}" class="block text-sm font-semibold text-gray-800 mb-2.5">
+                        Subject <span class="text-red-500">*</span>
+                    </label>
+                    {{ feedback_form.subject }}
+                    {% if feedback_form.subject.errors %}
+                        <p class="text-xs text-red-600 mt-2 flex items-center gap-1">
+                            <i class="fas fa-circle-exclamation"></i>{{ feedback_form.subject.errors.0 }}
+                        </p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label for="{{ feedback_form.rating.id_for_label }}" class="block text-sm font-semibold text-gray-800 mb-2.5">
+                        Rating <span class="text-red-500">*</span>
+                    </label>
+                    {{ feedback_form.rating }}
+                    {% if feedback_form.rating.errors %}
+                        <p class="text-xs text-red-600 mt-2 flex items-center gap-1">
+                            <i class="fas fa-circle-exclamation"></i>{{ feedback_form.rating.errors.0 }}
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Feedback Textarea -->
+            <div class="mb-6">
+                <label for="{{ feedback_form.description.id_for_label }}" class="block text-sm font-semibold text-gray-800 mb-2.5">
+                    Your Feedback <span class="text-red-500">*</span>
+                </label>
+                {{ feedback_form.description }}
+                {% if feedback_form.description.errors %}
+                    <p class="text-xs text-red-600 mt-2 flex items-center gap-1">
+                        <i class="fas fa-circle-exclamation"></i>{{ feedback_form.description.errors.0 }}
+                    </p>
+                {% endif %}
+                <p class="text-xs text-gray-500 mt-2">Let us know what went well or how we can improve</p>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-2 text-right">
+                <button type="submit" class="inline-flex items-center gap-2.5 bg-gradient-to-r from-teal-600 to-teal-700 hover:from-teal-700 hover:to-teal-800 active:from-teal-800 active:to-teal-900 text-white font-semibold py-3 px-8 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105 active:scale-95">
+                    <i class="fas fa-paper-plane"></i>
+                    <span>Submit Feedback</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Recent Tickets -->
+    <div class="card rounded-xl shadow-lg p-6 mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold text-gray-900">
+                <i class="fas fa-ticket-alt mr-2 text-teal-500"></i>Recent Tickets
+            </h2>
+            <span class="text-sm text-gray-500">Last 5 bookings</span>
+        </div>
+        
+        {% if tickets %}
+            <div class="space-y-4">
+                {% for ticket in tickets %}
+                <div class="border-l-4 {% if ticket.status == 'paid' %}border-green-500{% elif ticket.status == 'used' %}border-teal-500{% elif ticket.status == 'cancelled' %}border-red-500{% elif ticket.status == 'expired' %}border-gray-400{% else %}border-gray-500{% endif %} bg-gray-50 p-4 rounded-r-lg">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-semibold text-gray-900">{{ ticket.route.name }}</h3>
+                            <p class="text-gray-600 mt-1">{{ ticket.from_stop.name }} to {{ ticket.to_stop.name }}</p>
+                            <div class="flex items-center mt-2 text-sm text-gray-500">
+                                <i class="fas fa-calendar mr-1"></i>{{ ticket.journey_date|date:"M d, Y" }}
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-tag mr-1"></i>{{ ticket.ticket_type.name }}
+                                <span class="mx-2">•</span>
+                                <i class="fas fa-rupee-sign mr-1"></i>{{ ticket.price }}
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-500">Booking ID</p>
+                            <p class="font-mono text-xs text-gray-700">{{ ticket.booking_id|slice:":8" }}...</p>
+                            <span class="mt-2 inline-block px-3 py-1 text-xs font-medium rounded-full {% if ticket.status == 'paid' %}bg-green-100 text-green-800{% elif ticket.status == 'used' %}bg-teal-100 text-teal-800{% elif ticket.status == 'cancelled' %}bg-red-100 text-red-800{% elif ticket.status == 'expired' %}bg-gray-100 text-gray-600{% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ ticket.status|title }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-8 text-gray-500">
+                <i class="fas fa-ticket-alt text-4xl mb-3 text-gray-400"></i>
+                <p class="text-gray-900 font-semibold">No tickets booked yet</p>
+                <a href="{% url 'bus_search' %}" class="mt-4 inline-block btn-primary text-white px-4 py-2 rounded-lg transition duration-200">
+                    <i class="fas fa-search mr-2"></i>Search Buses
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Popular Routes -->
+    <!-- <div class="card rounded-xl shadow-lg p-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-6">
+            <i class="fas fa-fire mr-2 text-teal-500"></i>Popular Routes
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition duration-200 cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Mumbai Central to Andheri</h4>
+                        <p class="text-sm text-gray-600">45 min • ₹45</p>
+                    </div>
+                    <i class="fas fa-arrow-right text-teal-500"></i>
+                </div>
+            </div>
+            
+            <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition duration-200 cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Bandra to Churchgate</h4>
+                        <p class="text-sm text-gray-600">35 min • ₹35</p>
+                    </div>
+                    <i class="fas fa-arrow-right text-teal-500"></i>
+                </div>
+            </div> -->
+            
+            <!-- <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition duration-200 cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Dadar to Borivali</h4>
+                        <p class="text-sm text-gray-600">40 min • ₹40</p>
+                    </div>
+                    <i class="fas fa-arrow-right text-teal-500"></i>
+                </div>
+            </div>
+            
+            <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition duration-200 cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="font-semibold text-gray-900">Andheri to Ghatkopar</h4>
+                        <p class="text-sm text-gray-600">25 min • ₹25</p>
+                    </div>
+                    <i class="fas fa-arrow-right text-teal-500"></i>
+                </div>
+            </div> -->
+        </div>
+        
+        <div class="text-center mt-6">
+            <a href="{% url 'bus_search' %}" class="text-teal-600 hover:text-teal-800 font-medium">
+                View All Routes <i class="fas fa-arrow-right ml-1"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+<!-- Google Maps API -->
+{% if google_maps_config.use_google_maps %}
+<script>
+// Ensure callback function is defined before script loads
+function initPassengerMap() {
+    // This function will be called when Google Maps API loads
+    console.log('initPassengerMap called');
+    
+    // Check if Google Maps is available
+    if (typeof google !== 'undefined' && google.maps) {
+        const mapElement = document.getElementById('busMap');
+        
+        // Initialize Google Maps with Map ID if available
+        const mapOptions = {
+            zoom: 13,
+            center: { lat: 11.2588, lng: 75.7804 }
+        };
+        
+        // Add Map ID if available for Advanced Markers
+        /* {% if google_maps_config.use_advanced_markers %} */
+        mapOptions.mapId = '{{ google_maps_map_id }}';
+        /* {% endif %} */
+        
+        passengerMap = new google.maps.Map(mapElement, mapOptions);
+        
+        console.log('Google Maps initialized successfully');
+    } else {
+        console.error('Google Maps API not loaded');
+        // Show fallback message
+        const mapElement = document.getElementById('busMap');
+        if (mapElement) {
+            mapElement.innerHTML = `
+                <div class="text-center text-gray-500 p-8">
+                    <i class="fas fa-map-marked-alt text-4xl mb-2"></i>
+                    <p>Google Maps not available</p>
+                    <p class="text-sm">Select a bus to view location details</p>
+                </div>
+            `;
+        }
+    }
+}
+
+// Load Google Maps API
+(function() {
+    const script = document.createElement('script');
+    script.src = 'https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=marker&callback=initPassengerMap';
+    script.async = true;
+    script.defer = true;
+    
+    script.onload = function() {
+        console.log('Google Maps API script loaded');
+    };
+    
+    script.onerror = function() {
+        console.error('Failed to load Google Maps API script');
+        // Show fallback message
+        const mapElement = document.getElementById('busMap');
+        if (mapElement) {
+            mapElement.innerHTML = `
+                <div class="text-center text-gray-500 p-8">
+                    <i class="fas fa-map-marked-alt text-4xl mb-2"></i>
+                    <p>Google Maps not available</p>
+                    <p class="text-sm">Select a bus to view location details</p>
+                </div>
+            `;
+        }
+    };
+    
+    document.head.appendChild(script);
+})();
+</script>
+{% else %}
+<!-- Leaflet Fallback -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        initPassengerMap();
+    }, 500);
+});
+</script>
+{% endif %}
+
+{% block extra_js %}
+<script>
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Basic dashboard initialization
+    console.log('Passenger dashboard loaded');
+});
+</script>
+{% endblock %}

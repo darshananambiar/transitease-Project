@@ -1,0 +1,375 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Manage Bus Pricing - TransitEase{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-rupee-sign mr-3 text-green-600"></i>Manage Bus Pricing
+        </h1>
+        <p class="text-gray-600 mt-2">Set and manage pricing for bus stops</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Bus Selection -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-bus mr-2 text-teal-500"></i>Select Bus
+                </h2>
+                
+                <div class="space-y-4">
+                    <select id="busSelect" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="">Select a bus...</option>
+                        {% for bus in buses %}
+                        <option value="{{ bus.id }}" data-fare-type="{{ bus.fare_type }}">{{ bus.bus_number }} - {{ bus.license_plate }}</option>
+                        {% endfor %}
+                    </select>
+                    
+                    <button onclick="loadBusPricing()" class="w-full bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-search mr-2"></i>Load Pricing
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mt-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-tools mr-2 text-teal-500"></i>Quick Actions
+                </h3>
+                
+                <div class="space-y-3">
+                    <button onclick="generateBulkPricing()" class="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-magic mr-2"></i>Generate Bulk Pricing
+                    </button>
+                    <button onclick="exportPricing()" class="w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-download mr-2"></i>Export Pricing
+                    </button>
+                    <button onclick="importPricing()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-upload mr-2"></i>Import Pricing
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pricing Management -->
+        <div class="lg:col-span-2">
+            <div id="pricingSection" class="hidden">
+                <!-- Bus Info -->
+                <div id="busInfo" class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                    <!-- Will be populated dynamically -->
+                </div>
+
+                <!-- Pricing Table -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-900">
+                            <i class="fas fa-table mr-2 text-green-500"></i>Stop Pricing
+                        </h2>
+                        <button onclick="addNewPricing()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                            <i class="fas fa-plus mr-2"></i>Add Pricing
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">From Stop</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">To Stop</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Distance (km)</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price (₹)</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pricingTableBody" class="bg-white divide-y divide-gray-200">
+                                <!-- Will be populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Initial State -->
+            <div id="initialState" class="bg-white rounded-xl shadow-lg p-12 text-center">
+                <i class="fas fa-rupee-sign text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">No Bus Selected</h3>
+                <p class="text-gray-600">Select a bus to manage its stop pricing</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Pricing Modal -->
+<div id="pricingModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4" id="modalTitle">Add Pricing</h3>
+            
+            <form id="pricingForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">From Stop</label>
+                    <select id="modalFromStop" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="">Select from stop</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">To Stop</label>
+                    <select id="modalToStop" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="">Select to stop</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Distance (km)</label>
+                    <input type="number" id="modalDistance" step="0.1" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
+                    <input type="number" id="modalPrice" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition duration-200">
+                        Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Pricing Modal -->
+<div id="bulkModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Generate Bulk Pricing</h3>
+            
+            <form id="bulkForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Base Price per km (₹)</label>
+                    <input type="number" id="basePricePerKm" step="0.01" value="5.00" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Fare Multiplier</label>
+                    <select id="fareMultiplier" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="1.0">Standard (1.0x)</option>
+                        <option value="1.5">Premium (1.5x)</option>
+                        <option value="0.8">Economy (0.8x)</option>
+                    </select>
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeBulkModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition duration-200">
+                        Generate
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentBusId = null;
+let currentPricing = [];
+
+function loadBusPricing() {
+    const busSelect = document.getElementById('busSelect');
+    currentBusId = busSelect.value;
+    
+    if (!currentBusId) {
+        alert('Please select a bus first');
+        return;
+    }
+    
+    // Show loading state
+    document.getElementById('pricingSection').classList.remove('hidden');
+    document.getElementById('initialState').classList.add('hidden');
+    
+    // Get bus info
+    const selectedOption = busSelect.options[busSelect.selectedIndex];
+    const fareType = selectedOption.getAttribute('data-fare-type');
+    
+    document.getElementById('busInfo').innerHTML = `
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-semibold">${selectedOption.text}</h3>
+                <p class="text-gray-600">Fare Type: <span class="px-2 py-1 bg-teal-100 text-teal-800 rounded-full text-xs">${fareType}</span></p>
+            </div>
+            <i class="fas fa-bus text-4xl text-teal-500"></i>
+        </div>
+    `;
+    
+    // Load pricing data (this would be an API call in real implementation)
+    loadPricingTable();
+}
+
+function loadPricingTable() {
+    // Mock data - in real implementation, this would fetch from API
+    const mockPricing = [
+        { id: 1, from_stop: 'Stop 1', to_stop: 'Stop 2', distance_km: 2.5, price: 12.50, is_active: true },
+        { id: 2, from_stop: 'Stop 2', to_stop: 'Stop 3', distance_km: 3.0, price: 15.00, is_active: true },
+        { id: 3, from_stop: 'Stop 3', to_stop: 'Stop 4', distance_km: 2.8, price: 14.00, is_active: false },
+    ];
+    
+    currentPricing = mockPricing;
+    renderPricingTable();
+}
+
+function renderPricingTable() {
+    const tbody = document.getElementById('pricingTableBody');
+    
+    if (currentPricing.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                    No pricing data found. Click "Add Pricing" to get started.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = currentPricing.map(pricing => `
+        <tr>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${pricing.from_stop}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${pricing.to_stop}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${pricing.distance_km}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹${pricing.price.toFixed(2)}</td>
+            <td class="px-6 py-4 whitespace-nowrap">
+                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${pricing.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                    ${pricing.is_active ? 'Active' : 'Inactive'}
+                </span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                <button onclick="editPricing(${pricing.id})" class="text-indigo-600 hover:text-indigo-900 mr-3">Edit</button>
+                <button onclick="deletePricing(${pricing.id})" class="text-red-600 hover:text-red-900">Delete</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function addNewPricing() {
+    document.getElementById('modalTitle').textContent = 'Add Pricing';
+    document.getElementById('pricingForm').reset();
+    document.getElementById('pricingModal').classList.remove('hidden');
+    
+    // Load stops into dropdowns (mock data)
+    const stops = ['Stop 1', 'Stop 2', 'Stop 3', 'Stop 4'];
+    const fromSelect = document.getElementById('modalFromStop');
+    const toSelect = document.getElementById('modalToStop');
+    
+    fromSelect.innerHTML = '<option value="">Select from stop</option>' + 
+        stops.map(stop => `<option value="${stop}">${stop}</option>`).join('');
+    toSelect.innerHTML = '<option value="">Select to stop</option>' + 
+        stops.map(stop => `<option value="${stop}">${stop}</option>`).join('');
+}
+
+function editPricing(id) {
+    const pricing = currentPricing.find(p => p.id === id);
+    if (!pricing) return;
+    
+    document.getElementById('modalTitle').textContent = 'Edit Pricing';
+    document.getElementById('modalFromStop').value = pricing.from_stop;
+    document.getElementById('modalToStop').value = pricing.to_stop;
+    document.getElementById('modalDistance').value = pricing.distance_km;
+    document.getElementById('modalPrice').value = pricing.price;
+    
+    document.getElementById('pricingModal').classList.remove('hidden');
+}
+
+function deletePricing(id) {
+    if (confirm('Are you sure you want to delete this pricing?')) {
+        currentPricing = currentPricing.filter(p => p.id !== id);
+        renderPricingTable();
+        // In real implementation, this would make an API call
+    }
+}
+
+function closeModal() {
+    document.getElementById('pricingModal').classList.add('hidden');
+}
+
+function generateBulkPricing() {
+    if (!currentBusId) {
+        alert('Please select a bus first');
+        return;
+    }
+    document.getElementById('bulkModal').classList.remove('hidden');
+}
+
+function closeBulkModal() {
+    document.getElementById('bulkModal').classList.add('hidden');
+}
+
+function exportPricing() {
+    if (!currentBusId || currentPricing.length === 0) {
+        alert('No pricing data to export');
+        return;
+    }
+    
+    // Create CSV content
+    const csv = 'From Stop,To Stop,Distance (km),Price (₹)\n' + 
+        currentPricing.map(p => `${p.from_stop},${p.to_stop},${p.distance_km},${p.price}`).join('\n');
+    
+    // Download CSV
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bus_pricing_${currentBusId}.csv`;
+    a.click();
+}
+
+function importPricing() {
+    alert('Import functionality would be implemented here');
+}
+
+// Form submissions
+document.getElementById('pricingForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const fromStop = document.getElementById('modalFromStop').value;
+    const toStop = document.getElementById('modalToStop').value;
+    const distance = parseFloat(document.getElementById('modalDistance').value);
+    const price = parseFloat(document.getElementById('modalPrice').value);
+    
+    // Add to pricing array (in real implementation, this would save to database)
+    const newPricing = {
+        id: Date.now(),
+        from_stop: fromStop,
+        to_stop: toStop,
+        distance_km: distance,
+        price: price,
+        is_active: true
+    };
+    
+    currentPricing.push(newPricing);
+    renderPricingTable();
+    closeModal();
+});
+
+document.getElementById('bulkForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const basePricePerKm = parseFloat(document.getElementById('basePricePerKm').value);
+    const multiplier = parseFloat(document.getElementById('fareMultiplier').value);
+    
+    alert(`Bulk pricing would be generated with base price ₹${basePricePerKm}/km and ${multiplier}x multiplier`);
+    closeBulkModal();
+});
+</script>
+{% endblock %}

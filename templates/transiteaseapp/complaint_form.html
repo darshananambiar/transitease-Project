@@ -1,0 +1,518 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Submit Complaint - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="complaint" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">💬</text></pattern></defs><rect width="100" height="100" fill="url(%23complaint)"/></svg>');
+    opacity: 0.1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 10;
+}
+
+.trust-badges {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+}
+
+.trust-badge {
+    text-align: center;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 1rem;
+    padding: 1rem 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.trust-badge:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: translateY(-2px);
+}
+
+.trust-badge i {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.trust-number {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.trust-label {
+    font-size: 0.875rem;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.complaint-form {
+    background: white;
+    border-radius: 1rem;
+    padding: 2.5rem;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    margin: -2rem auto 3rem;
+    position: relative;
+    z-index: 20;
+    max-width: 800px;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+    color: #374151;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.form-label .required {
+    color: #ef4444;
+    margin-left: 0.25rem;
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: white;
+    color: #374151;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.form-textarea {
+    resize: vertical;
+    min-height: 120px;
+}
+
+.form-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    background-size: 1.5em 1.5em;
+    padding-right: 2.5rem;
+    appearance: none;
+}
+
+.priority-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.priority-option {
+    position: relative;
+    cursor: pointer;
+}
+
+.priority-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.priority-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    text-align: center;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.priority-option input[type="radio"]:checked + .priority-label {
+    border-color: #0d9488;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+}
+
+.priority-option input[type="radio"]:hover + .priority-label {
+    border-color: #0d9488;
+    background: #fef3c7;
+}
+
+.priority-urgent { border-left: 4px solid #0d9488; }
+.priority-high { border-left: 4px solid #0d9488; }
+.priority-medium { border-left: 4px solid #0d9488; }
+.priority-low { border-left: 4px solid #0d9488; }
+
+.btn-submit {
+    width: 100%;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.info-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin-bottom: 3rem;
+}
+
+.info-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.info-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+}
+
+.info-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.info-card-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.info-card-icon {
+    width: 3rem;
+    height: 3rem;
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.25rem;
+}
+
+.info-card-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #374151;
+}
+
+.info-card ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.info-card li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+.info-card li::before {
+    content: '✓';
+    width: 1.25rem;
+    height: 1.25rem;
+    background: #10b981;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+}
+
+.response-times li::before {
+    background: #0d9488;
+}
+
+.error-messages {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.error-messages p {
+    color: #dc2626;
+    font-size: 0.875rem;
+    margin: 0.25rem 0;
+}
+
+.field-error {
+    color: #dc2626;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+}
+
+@media (max-width: 768px) {
+    .trust-badges {
+        gap: 1rem;
+    }
+    
+    .complaint-form {
+        padding: 1.5rem;
+        margin: -1rem auto 2rem;
+    }
+    
+    .priority-options {
+        grid-template-columns: 1fr;
+    }
+    
+    .info-cards {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- <div class="hero-section">
+    <div class="container mx-auto px-4">
+        <div class="hero-content">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold mb-4">Report Issues</h1>
+                <p class="text-xl opacity-90 mb-8">Help us improve our service by reporting any issues you encounter</p>
+                
+                <div class="trust-badges">
+                    <div class="trust-badge">
+                        <i class="fas fa-shield-alt"></i>
+                        <div class="trust-number">24/7</div>
+                        <div class="trust-label">Support</div>
+                    </div>
+                    <div class="trust-badge">
+                        <i class="fas fa-clock"></i>
+                        <div class="trust-number">2hr</div>
+                        <div class="trust-label">Response</div>
+                    </div>
+                    <div class="trust-badge">
+                        <i class="fas fa-check-circle"></i>
+                        <div class="trust-number">98%</div>
+                        <div class="trust-label">Resolved</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> -->
+
+<div class="container mx-auto px-4">
+    <div class="complaint-form">
+        <form method="post">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div class="error-messages">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form.subject.id_for_label }}" class="form-label">
+                    Subject <span class="required">*</span>
+                </label>
+                {{ form.subject }}
+                {% if form.subject.errors %}
+                    <div class="field-error">
+                        {% for error in form.subject.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.priority.id_for_label }}" class="form-label">
+                    Priority Level <span class="required">*</span>
+                </label>
+                <div class="priority-options">
+                    <div class="priority-option">
+                        <input type="radio" name="priority" value="urgent" id="priority_urgent" {% if form.priority.value == 'urgent' %}checked{% endif %}>
+                        <label for="priority_urgent" class="priority-label priority-urgent">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>Urgent
+                        </label>
+                    </div>
+                    <div class="priority-option">
+                        <input type="radio" name="priority" value="high" id="priority_high" {% if form.priority.value == 'high' %}checked{% endif %}>
+                        <label for="priority_high" class="priority-label priority-high">
+                            <i class="fas fa-arrow-up mr-2"></i>High
+                        </label>
+                    </div>
+                    <div class="priority-option">
+                        <input type="radio" name="priority" value="medium" id="priority_medium" {% if form.priority.value == 'medium' %}checked{% endif %}>
+                        <label for="priority_medium" class="priority-label priority-medium">
+                            <i class="fas fa-minus mr-2"></i>Medium
+                        </label>
+                    </div>
+                    <div class="priority-option">
+                        <input type="radio" name="priority" value="low" id="priority_low" {% if form.priority.value == 'low' %}checked{% endif %}>
+                        <label for="priority_low" class="priority-label priority-low">
+                            <i class="fas fa-arrow-down mr-2"></i>Low
+                        </label>
+                    </div>
+                </div>
+                {% if form.priority.errors %}
+                    <div class="field-error">
+                        {% for error in form.priority.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}" class="form-label">
+                    Detailed Description <span class="required">*</span>
+                </label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <div class="field-error">
+                        {% for error in form.description.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.bus_number.id_for_label }}" class="form-label">
+                    Bus Number (Optional)
+                </label>
+                {{ form.bus_number }}
+                {% if form.bus_number.errors %}
+                    <div class="field-error">
+                        {% for error in form.bus_number.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.route_name.id_for_label }}" class="form-label">
+                    Route Name (Optional)
+                </label>
+                {{ form.route_name }}
+                {% if form.route_name.errors %}
+                    <div class="field-error">
+                        {% for error in form.route_name.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-paper-plane"></i>
+                    Submit Complaint
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="info-cards">
+        <div class="info-card">
+            <div class="info-card-header">
+                <div class="info-card-icon">
+                    <i class="fas fa-info-circle"></i>
+                </div>
+                <h3 class="info-card-title">Complaint Guidelines</h3>
+            </div>
+            <ul>
+                <li>Be specific and provide as much detail as possible</li>
+                <li>Include bus number, route, and time of incident</li>
+                <li>Choose the appropriate priority level</li>
+                <li>Attach photos if available (coming soon)</li>
+                <li>You will receive updates on your complaint status</li>
+            </ul>
+        </div>
+
+        <div class="info-card">
+            <div class="info-card-header">
+                <div class="info-card-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h3 class="info-card-title">Response Time</h3>
+            </div>
+            <ul class="response-times">
+                <li><strong>Urgent:</strong> Within 2 hours</li>
+                <li><strong>High:</strong> Within 6 hours</li>
+                <li><strong>Medium:</strong> Within 24 hours</li>
+                <li><strong>Low:</strong> Within 48 hours</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

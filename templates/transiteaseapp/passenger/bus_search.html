@@ -1,0 +1,511 @@
+{% extends 'transiteaseapp/base.html' %}
+
+{% block title %}Search Buses - TransitEase{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    padding: 3rem 0;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="bus" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><text x="10" y="15" font-size="12" fill="rgba(255,255,255,0.1)" text-anchor="middle">🚌</text></pattern></defs><rect width="100" height="100" fill="url(%23bus)"/></svg>');
+    opacity: 0.1;
+}
+
+.search-container {
+    position: relative;
+    z-index: 10;
+}
+
+.advanced-search {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    margin-top: -2rem;
+}
+
+.search-input-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 1rem;
+    align-items: end;
+}
+
+.search-input {
+    position: relative;
+}
+
+.search-input input {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.search-input input:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.search-input i {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6b7280;
+}
+
+.btn-search {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    border: none;
+    padding: 0.75rem 2rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.btn-search:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.filters-section {
+    background: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+}
+
+.filter-chips {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.chip {
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.chip:hover {
+    background: #fed7aa;
+    border-color: #0d9488;
+}
+
+.chip.active {
+    background: #0d9488;
+    color: white;
+    border-color: #0d9488;
+}
+
+.route-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.route-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.route-card:hover::before {
+    transform: scaleX(1);
+}
+
+.route-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    border-color: #0d9488;
+}
+
+.route-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 1rem;
+}
+
+.route-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 0.25rem;
+}
+
+.route-price {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0d9488;
+}
+
+.route-path {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    color: #6b7280;
+}
+
+.route-path .location {
+    flex: 1;
+    font-weight: 500;
+}
+
+.route-path .arrow {
+    color: #0d9488;
+}
+
+.route-meta {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.route-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.route-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.btn-route {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+.btn-book {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: white;
+    border: none;
+}
+
+.btn-book:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+}
+
+.btn-track {
+    background: #10b981;
+    color: white;
+    border: none;
+}
+
+.btn-track:hover {
+    background: #059669;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+}
+
+.live-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #10b981;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    background: white;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.no-results {
+    text-align: center;
+    padding: 3rem;
+    color: #6b7280;
+}
+
+.no-results i {
+    font-size: 4rem;
+    color: #d1d5db;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+    .search-input-group {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+    
+    .route-actions {
+        flex-direction: column;
+    }
+    
+    .route-meta {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+
+<div class="container mx-auto px-4 -mt-8">
+    <div class="advanced-search">
+        <form method="get" class="mb-6">
+            <div class="search-input-group">
+                <div class="search-input">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <input 
+                        type="text" 
+                        name="from" 
+                        placeholder="From: Enter starting point..."
+                        value="{{ request.GET.from }}"
+                    >
+                </div>
+                <div class="search-input">
+                    <i class="fas fa-flag-checkered"></i>
+                    <input 
+                        type="text" 
+                        name="to" 
+                        placeholder="To: Enter destination..."
+                        value="{{ request.GET.to }}"
+                    >
+                </div>
+                <div class="search-input">
+                    <i class="fas fa-calendar"></i>
+                    <input 
+                        type="date" 
+                        name="date" 
+                        value="{{ request.GET.date|default:today|date:'Y-m-d' }}"
+                    >
+                </div>
+                <button type="submit" class="btn-search">
+                    <i class="fas fa-search mr-2"></i>Search Buses
+                </button>
+            </div>
+        </form>
+        
+        <div class="filter-chips">
+            <div class="chip {% if not request.GET.sort %}active{% endif %}" onclick="window.location.href='?{% if request.GET.from %}from={{ request.GET.from }}&{% endif %}{% if request.GET.to %}to={{ request.GET.to }}&{% endif %}{% if request.GET.date %}date={{ request.GET.date }}&{% endif %}'">
+                All Routes
+            </div>
+            <div class="chip {% if request.GET.sort == 'price' %}active{% endif %}" onclick="window.location.href='?sort=price{% if request.GET.from %}&from={{ request.GET.from }}{% endif %}{% if request.GET.to %}&to={{ request.GET.to }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}'">
+                Lowest Price
+            </div>
+            <div class="chip {% if request.GET.sort == 'duration' %}active{% endif %}" onclick="window.location.href='?sort=duration{% if request.GET.from %}&from={{ request.GET.from }}{% endif %}{% if request.GET.to %}&to={{ request.GET.to }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}'">
+                Shortest Time
+            </div>
+            <div class="chip {% if request.GET.sort == 'popular' %}active{% endif %}" onclick="window.location.href='?sort=popular{% if request.GET.from %}&from={{ request.GET.from }}{% endif %}{% if request.GET.to %}&to={{ request.GET.to }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}'">
+                Most Popular
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mx-auto px-4 mt-8">
+    {% if routes %}
+        <div class="mb-6 flex justify-between items-center">
+            <h2 class="text-2xl font-bold text-gray-900">
+                Found {{ routes|length }} Routes
+                {% if search_query %}
+                    for "{{ search_query }}"
+                {% endif %}
+            </h2>
+            <div class="flex gap-2">
+                <button onclick="toggleView('grid')" class="p-2 rounded border border-gray-300 hover:border-teal-500">
+                    <i class="fas fa-th"></i>
+                </button>
+                <button onclick="toggleView('list')" class="p-2 rounded border border-gray-300 hover:border-teal-500">
+                    <i class="fas fa-list"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div id="routes-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {% for route in routes %}
+            <div class="route-card">
+                <div class="route-header">
+                    <div>
+                        <h3 class="route-name">{{ route.name }}</h3>
+                        {% if route.live_bus_id %}
+                        <div class="live-indicator">
+                            <span class="live-dot"></span>
+                            Live Bus Available
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="route-price">₹{{ route.base_fare }}</div>
+                </div>
+                
+                <div class="route-path">
+                    <div class="location">{{ route.start_point }}</div>
+                    <i class="fas fa-arrow-right arrow"></i>
+                    <div class="location">{{ route.end_point }}</div>
+                </div>
+                
+                <div class="route-meta">
+                    <div class="route-meta-item">
+                        <i class="fas fa-calendar"></i>
+                        <span>{{ route.journey_date|date:"M d, Y" }}</span>
+                    </div>
+                    {% if route.journey_time %}
+                    <div class="route-meta-item">
+                        <i class="fas fa-clock"></i>
+                        <span>{{ route.journey_time|time:"H:i" }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="route-meta-item">
+                        <i class="fas fa-route"></i>
+                        <span>{{ route.distance }} km</span>
+                    </div>
+                    <div class="route-meta-item">
+                        <i class="fas fa-bus"></i>
+                        <span>Standard</span>
+                    </div>
+                </div>
+                
+                <div class="route-actions">
+                    {% if not route.journey_completed %}
+                    <a href="{% url 'book_ticket' route.id %}" class="btn-route btn-book">
+                        <i class="fas fa-ticket-alt mr-2"></i>Book Now
+                    </a>
+                    {% else %}
+                    <div class="btn-route" style="background: #6b7280; color: white; cursor: not-allowed;">
+                        <i class="fas fa-check-circle mr-2"></i>Journey Completed
+                    </div>
+                    {% endif %}
+                    {% if route.live_bus_id %}
+                    <a href="{% url 'manual_tracking_passenger' route.live_bus_id %}" class="btn-route btn-track" style="background: #8b5cf6;">
+                        <i class="fas fa-hand-pointer mr-2"></i>Live Track
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-results">
+            <i class="fas fa-search"></i>
+            <h3 class="text-xl font-semibold mb-2">No Routes Found</h3>
+            <p>
+                {% if search_query %}
+                    We couldn't find any routes matching "{{ search_query }}"
+                {% else %}
+                    No routes available at the moment. Please try again later.
+                {% endif %}
+            </p>
+            {% if search_query %}
+            <div class="mt-6">
+                <p class="mb-4">Try searching for:</p>
+                <div class="flex flex-wrap gap-2 justify-center">
+                    <a href="?search=Mumbai" class="chip">Mumbai</a>
+                    <a href="?search=Andheri" class="chip">Andheri</a>
+                    <a href="?search=Bandra" class="chip">Bandra</a>
+                    <a href="?search=Churchgate" class="chip">Churchgate</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function bookTicket(routeId) {
+    window.location.href = '/passenger/book/' + routeId + '/';
+}
+
+function trackBus(routeId) {
+    window.location.href = '/passenger/tracking/' + routeId + '/';
+}
+
+function toggleView(viewType) {
+    const container = document.getElementById('routes-container');
+    if (viewType === 'list') {
+        container.className = 'space-y-4';
+    } else {
+        container.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
+    }
+}
+
+// Auto-complete functionality (placeholder for future implementation)
+function initAutoComplete() {
+    const fromInput = document.querySelector('input[name="from"]');
+    const toInput = document.querySelector('input[name="to"]');
+    
+    // This would be implemented with actual API calls
+    // For now, it's a placeholder for the functionality
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    initAutoComplete();
+});
+
+// Add smooth scroll behavior
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+});
+</script>
+{% endblock %}
